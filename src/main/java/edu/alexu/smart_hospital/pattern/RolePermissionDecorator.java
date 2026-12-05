@@ -33,4 +33,37 @@ public class RolePermissionDecorator implements UserAccess{
         access.checkCanManagePatients();
     }
     
+    @Override
+    public void checkCanConsult() throws UnauthorizedAccess {
+        if(getUser().getRole() == Roles.DOCTOR) {
+            return;
+        }
+        access.checkCanConsult();
+    }
+    
+    @Override
+    public void checkCanDispense() throws UnauthorizedAccess {
+        if(getUser().getRole() == Roles.PHARMACIST) {
+            return;
+        }
+        access.checkCanDispense();
+    }
+    
+    @Override
+    public void checkCanManageBilling() throws UnauthorizedAccess {
+        if(getUser().getRole() == Roles.ACCOUNTANT) {
+            return;
+        }
+        access.checkCanManageBilling();
+    }
+    
+    @Override
+    public void checkCanManageAppointments() throws UnauthorizedAccess {
+        Roles role = getUser().getRole();
+        if(role == Roles.ADMIN || role == Roles.RECEPTIONIST) {
+            return;
+        }
+        access.checkCanManageAppointments();
+    }
+    
 }

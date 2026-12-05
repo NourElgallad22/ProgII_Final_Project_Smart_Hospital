@@ -7,4 +7,8 @@ public interface UserAccess {
     Users getUser();
     void checkCanManageDoc() throws UnauthorizedAccess;
     void checkCanManagePatients() throws UnauthorizedAccess;
+    void checkCanManageAppointments() throws UnauthorizedAccess; 
+    void checkCanConsult() throws UnauthorizedAccess;
+    void checkCanDispense() throws UnauthorizedAccess;
+    void checkCanManageBilling() throws UnauthorizedAccess;
 }
