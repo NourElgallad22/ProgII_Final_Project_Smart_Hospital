@@ -124,7 +124,7 @@ public class Appointment implements Serializable {
         return this.startTime.isBefore(other.getEndTime()) && other.startTime.isBefore(this.getEndTime());
           
         }
-    public boolean transitionTo(AppointmentStatus nextStatus){
+    public boolean canTransitionTo(AppointmentStatus nextStatus){
         if(!status.nextReady(nextStatus)){
             return false;
         }
