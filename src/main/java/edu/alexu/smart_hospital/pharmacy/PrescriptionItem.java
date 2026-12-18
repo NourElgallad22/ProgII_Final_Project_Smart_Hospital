@@ -15,8 +15,9 @@ public class PrescriptionItem implements Serializable{
     private final String instructions;
     private final int prescribedQty;
     private int dispensedQty;
+    private final double price;
     
-    public PrescriptionItem(String medicationId,String medicationName,String dosage,String frequency,String duration,String instructions,int prescribedQty) throws ValidationException{
+    public PrescriptionItem(String medicationId,String medicationName,String dosage,String frequency,String duration,String instructions,int prescribedQty, double price) throws ValidationException{
         if(prescribedQty<=0) {
             throw new ValidationException("Prescribed quantity must be at least 1.");
         }
@@ -25,6 +26,9 @@ public class PrescriptionItem implements Serializable{
         this.medicationId=medicationId;
         if(medicationName==null||medicationName.isBlank())
             throw new ValidationException("Medication name required.");
+        if(price<=0){
+            throw new ValidationException("Price must be positive amount.");
+        }
         this.medicationName=medicationName;
         this.dosage=dosage;
         this.frequency=frequency;
@@ -32,6 +36,7 @@ public class PrescriptionItem implements Serializable{
         this.instructions=instructions;
         this.prescribedQty=prescribedQty;
         this.dispensedQty=0;
+        this.price = price;
     }
     public String getMedicationId() {
         return medicationId;
