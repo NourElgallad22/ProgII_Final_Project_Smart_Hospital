@@ -65,6 +65,11 @@ public class PrescriptionItem implements Serializable{
     public int getRemainingQty() {
         return prescribedQty-dispensedQty;
     }
+
+    public double getPrice() {
+        return price;
+    }
+    
     public void recordDispensed(int qty) throws ValidationException{
         if(qty<=0||qty>getRemainingQty())
             throw new ValidationException("Invalid dispense quantity for "+medicationName);

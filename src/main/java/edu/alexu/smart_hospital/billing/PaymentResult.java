@@ -4,11 +4,6 @@
  */
 package edu.alexu.smart_hospital.billing;
 
-/**
- *
- * @author layla-bahey
- */
-public interface DiscountStrategy {
-    
+public enum PaymentResult {
+    ACCEPTED, DUPLICATE, INVALID_AMOUNT, EXCEEDS_BALANCE
 }
-

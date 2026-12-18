@@ -12,7 +12,7 @@ import edu.alexu.smart_hospital.pharmacy.PrescriptionItem;
 public class MedicationItem extends InvoiceItem{
     
     public MedicationItem(PrescriptionItem p, int dispensedQty, double unitPrice) throws ValidationException{
-        super(p.getMedicationName(), dispensedQty, p.getPrice() unitPrice);  
+        super(p.getMedicationName(), dispensedQty, p.getPrice());  
     }
     
     @Override

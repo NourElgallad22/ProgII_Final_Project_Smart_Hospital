@@ -4,10 +4,42 @@
  */
 package edu.alexu.smart_hospital.billing;
 
-/**
- *
- * @author layla-bahey
- */
+import java.time.LocalDateTime;
+
+
 public class Payment {
+    private final String id;              // generated when the payment dialog opens
+    private final double amount;
+    private final PaymentMethod method;
+    private final LocalDateTime timestamp;
+
+    //already created
+    public Payment(String id, double amount, PaymentMethod method, LocalDateTime timestamp) {
+        this.id = id;
+        this.amount = amount;
+        this.method = method;
+        this.timestamp = timestamp;
+    }
     
+    //new
+    public Payment(String id, double amount, PaymentMethod method) {
+        this(id, amount, method, LocalDateTime.now());
+    }
+
+    public String getId() {
+        return id;
+    }
+
+    public double getAmount() {
+        return amount;
+    }
+
+    public PaymentMethod getMethod() {
+        return method;
+    }
+
+    public LocalDateTime getTimestamp() {
+        return timestamp;
+    }
+
 }
