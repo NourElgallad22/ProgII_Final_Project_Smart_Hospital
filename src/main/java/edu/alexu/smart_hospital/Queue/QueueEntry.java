@@ -1,10 +1,12 @@
 
 package edu.alexu.smart_hospital.Queue;
-
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import edu.alexu.smart_hospital.exception.*;
         
-public class QueueEntry {
+public class QueueEntry implements Serializable{
+    private static final long serialVersionUID = 1L; 
+    
     private final String appointmentId;
     private final String patientId;
     private final String doctorId;
@@ -85,7 +87,10 @@ public class QueueEntry {
         return callAttempts;
     }
 
-    public void transitionTo(QueueStatus next) {
+    public void transitionTo(QueueStatus next) throws ValidationException{
+        if(next == null){
+            throw new ValidationException("Target queue status cannot be null.");
+        }
         status.validateTransitionTo(next);
         if (next == QueueStatus.CALLED) {
             callAttempts++;
