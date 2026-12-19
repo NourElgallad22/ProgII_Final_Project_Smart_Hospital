@@ -10,7 +10,7 @@ import edu.alexu.smart_hospital.Queue.*;
 import edu.alexu.smart_hospital.pattern.*;
 import edu.alexu.smart_hospital.billing.*;
 import edu.alexu.smart_hospital.service.DashboardService; 
-
+import edu.alexu.smart_hospital.service.ReportService; 
 
 public class AppContext {
     public final Repository<Users,String> userRepo;
@@ -19,6 +19,7 @@ public class AppContext {
     public final Repository<Department,String> deptRepo;
     public final Repository<Invoice, String> invoiceRepo;
     public final Repository<PriceCatalogEntry, String> priceRepo;
+
     
     public final Authorization authService;
     public final PatientService patientService;
@@ -35,6 +36,7 @@ public class AppContext {
     public final BillingService billingService;
     public final PriceCatalog priceCatalog;
     public final DashboardService dashboardService;
+    public final ReportService reportService;
     
     public AppContext() {
         this.userRepo = new FileRepo<>("user.dat",Users::getId);
@@ -42,6 +44,7 @@ public class AppContext {
         this.docRepo = new FileRepo<>("doctors.dat",Doctor::getId);
         this.deptRepo = new FileRepo<>("departments.dat",Department::getId);
         this.invoiceRepo = new FileRepo<>("invoices.dat", Invoice::getId);
+        this.reportService = new ReportService(invoiceRepo);
         this.priceRepo   = new FileRepo<>("pricecatalog.dat", PriceCatalogEntry::getId);
 
         this.billingService = new BillingService(invoiceRepo, patientRepo);
