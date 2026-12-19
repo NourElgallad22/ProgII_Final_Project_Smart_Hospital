@@ -62,7 +62,7 @@ public class Dashboard extends BorderPane {
             case "Overview": refresh(); view = overview;               break;
             case "Patients": view = new ViewPatients(context, user);   break;
             case "Doctors":  view = new DrDepView(context, user);      break;
-//            case "Billing":  view = new BillingPage(context, user);    break;
+            case "Billing":  view = new BillingPage(context, user);    break;
             default:         view = placeholder(key);
         }
         setCenter(view);
