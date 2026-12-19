@@ -7,7 +7,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 public class Main extends Application {
-
+/*
     @Override
     public void start(Stage stage) throws Exception {
         AppContext context = new AppContext();
@@ -17,7 +17,7 @@ public class Main extends Application {
     public static void main(String[] args) {
         launch(args);
     }
-    
+    */
     
 //    for dr/dep window
     
@@ -46,4 +46,22 @@ public class Main extends Application {
 //        primaryStage.setScene(new Scene(view, 950, 600));
 //        primaryStage.show();
 //    }
+    
+    //appointment window
+    @Override
+    public void start(Stage stage) {
+        AppContext context = new AppContext();
+        UserAccess previewAccess = null; // or a dummy/test UserAccess if your constructor requires non-null
+
+        AppointmentsWindow view = new AppointmentsWindow(context, previewAccess);
+        Scene scene = new Scene(view, 1100, 720);
+
+        stage.setTitle("Appointments Preview");
+        stage.setScene(scene);
+        stage.show();
+    }
+
+    public static void main(String[] args) {
+        launch(args);
+    }
 }
