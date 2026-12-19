@@ -1,47 +1,59 @@
 package edu.alexu.smart_hospital.gui;
 
 import edu.alexu.smart_hospital.Appointment.*;
+import edu.alexu.smart_hospital.Departments.*;
+import edu.alexu.smart_hospital.Queue.*;
 import edu.alexu.smart_hospital.exception.StorageException;
+import edu.alexu.smart_hospital.exception.ValidationException;
 import edu.alexu.smart_hospital.pattern.UserAccess;
+import edu.alexu.smart_hospital.pattern.CheckInFacade;
 import edu.alexu.smart_hospital.roles.Doctor;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.geometry.Insets;
+import java.util.Optional;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
+import javafx.scene.layout.*;
 import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
+import javafx.util.StringConverter;
+import java.util.UUID;
 
 public class AppointmentsWindow extends VBox {
     private final AppContext context;
     private final UserAccess userAccess;
 
-    private final Label DateRangeLabel = new Label();
-    private final Label Status = new Label("Online");
-    private final Label selectedSlotLabel = new Label("Select a slot to view, reschedule, cancel, or check in.");
+    private final Label DateRangeLabel;
+    private final Label Status;//online
+    private final Label selectedSlotLabel;//down
 
-    private final ToggleButton dayBtn = new ToggleButton("Day");
-    private final ToggleButton weekBtn = new ToggleButton("Week");
-    private final ToggleButton monthBtn = new ToggleButton("Month");
+    private final ToggleButton dayBtn;
+    private final ToggleButton weekBtn;
+    private final ToggleButton monthBtn;
+    private final ToggleGroup modeGroup;
 
-    private final Button checkInBtn = new Button("Check In");
-    private final Button rescheduleBtn = new Button("Reschedule");
-    private final Button cancelBtn = new Button("Cancel");
+    private final Button prevBtn;
+    private final Button nextBtn;
+    private final Button bookBtn;
+    private final Button checkInBtn;
+    private final Button rescheduleBtn;
+    private final Button cancelBtn;
+    
+    private final VBox scheduleBody;
 
-    private final VBox scheduleBody = new VBox(8);
+    private LocalDate selectedDate;
+    private String selectedAppointmentId;
 
-    private LocalDate selectedDate = LocalDate.now();
-    private String selectedAppointmentId = null;
-
+    private static final int DEFAULT_DURATION_MINS = 30; //NEW
     public AppointmentsWindow(AppContext context, UserAccess userAccess) {
         this.context = context;
         this.userAccess = userAccess;
@@ -50,6 +62,78 @@ public class AppointmentsWindow extends VBox {
         setSpacing(18);
         setStyle("-fx-background-color: #F8FAFC;");
 
+        this.selectedDate = LocalDate.now();
+        this.selectedAppointmentId = null;
+        //controls
+        this.DateRangeLabel = new Label();
+        this.Status = new Label("Online");
+        this.selectedSlotLabel = new Label("Select a slot to view, reschedule, cancel, or check in.");
+        //buttons
+        this.dayBtn = new ToggleButton("Day");
+        this.weekBtn = new ToggleButton("Week");
+        this.monthBtn = new ToggleButton("Month");
+        this.modeGroup = new ToggleGroup();
+        
+        this.prevBtn = new Button("<");
+        this.nextBtn = new Button(">");
+        this.bookBtn = new Button("+ Book Appointment");
+        this.checkInBtn = new Button("Check In");
+        this.rescheduleBtn = new Button("Reschedule");
+        this.cancelBtn = new Button("Cancel");
+        
+        this.scheduleBody = new VBox(8);
+        this.DateRangeLabel.setFont(Font.font("System", 12));
+        this.DateRangeLabel.setTextFill(Color.web("#64748B"));
+
+        this.Status.setFont(Font.font("System", FontWeight.BOLD, 12));
+        this.Status.setStyle(
+                "-fx-background-color: #DCFCE7;" +
+                "-fx-text-fill: #166534;" +
+                "-fx-padding: 6 14;" +
+                "-fx-background-radius: 999;"
+        );
+
+        this.selectedSlotLabel.setFont(Font.font("System", 13));
+        this.selectedSlotLabel.setTextFill(Color.web("#475569"));
+
+        this.dayBtn.setToggleGroup(this.modeGroup);
+        this.weekBtn.setToggleGroup(this.modeGroup);
+        this.monthBtn.setToggleGroup(this.modeGroup);
+        this.weekBtn.setSelected(true);
+        styleToggleGroup(this.dayBtn, this.weekBtn, this.monthBtn);
+
+        styleSecondaryButton(this.prevBtn, this.nextBtn);
+
+        this.bookBtn.setFont(Font.font("System", FontWeight.BOLD, 13));
+        this.bookBtn.setStyle(
+                "-fx-background-color: #0F4C5C;" +
+                "-fx-text-fill: white;" +
+                "-fx-padding: 8 14;" +
+                "-fx-background-radius: 6;" +
+                "-fx-cursor: hand;"
+        );
+
+        styleSecondaryButton(this.checkInBtn, this.rescheduleBtn, this.cancelBtn);
+        this.checkInBtn.setDisable(true);
+        this.rescheduleBtn.setDisable(true);
+        this.cancelBtn.setDisable(true);
+
+        // 4. Wire events
+        this.modeGroup.selectedToggleProperty().addListener((obs, oldVal, newVal) -> {
+            if (newVal == null && oldVal != null) {
+                oldVal.setSelected(true);
+                return;
+            }
+            updateDateLabel();
+            refreshSchedule();
+        });
+
+        this.prevBtn.setOnAction(e -> stepDate(-1));
+        this.nextBtn.setOnAction(e -> stepDate(1));
+        this.bookBtn.setOnAction(e -> handleBookAppointment());
+       this.checkInBtn.setOnAction(e -> handleCheckIn());
+        this.rescheduleBtn.setOnAction(e-> handleReschedule());
+        this.cancelBtn.setOnAction(e -> handleCancelAppointment());
         HBox topBar = buildTopBar();
         VBox scheduleCard = buildScheduleCard();
         HBox actionBar = buildActionBar();
@@ -107,56 +191,15 @@ public class AppointmentsWindow extends VBox {
         Region headerSpacer = new Region();
         HBox.setHgrow(headerSpacer, Priority.ALWAYS);
 
-        ToggleGroup modeGroup = new ToggleGroup();
-        dayBtn.setToggleGroup(modeGroup);
-        weekBtn.setToggleGroup(modeGroup);
-        monthBtn.setToggleGroup(modeGroup);
-        weekBtn.setSelected(true);
-        styleToggleGroup(dayBtn, weekBtn, monthBtn);
-
-        modeGroup.selectedToggleProperty().addListener((obs, oldVal, newVal) -> {
-            if (newVal == null && oldVal != null) {
-                oldVal.setSelected(true);
-                return;
-            }
-            updateDateLabel();
-            refreshSchedule();
-        });
-
         HBox headerRow = new HBox(12, headingBox, headerSpacer, dayBtn, weekBtn, monthBtn);
         headerRow.setAlignment(Pos.CENTER_LEFT);
-
-        // Toolbar row: date stepping on left, + Book Appointment on right
-        Button prevBtn = new Button("<");
-        Button nextBtn = new Button(">");
-        styleSecondaryButton(prevBtn, nextBtn);
-
-        prevBtn.setOnAction(e -> stepDate(-1));
-        nextBtn.setOnAction(e -> stepDate(1));
 
         Region toolbarSpacer = new Region();
         HBox.setHgrow(toolbarSpacer, Priority.ALWAYS);
 
-        Button bookBtn = new Button("+ Book Appointment");
-        bookBtn.setStyle(
-                "-fx-background-color: #0F4C5C;" +
-                "-fx-text-fill: white;" +
-                "-fx-font-weight: bold;" +
-                "-fx-padding: 8 14;" +
-                "-fx-background-radius: 6;" +
-                "-fx-cursor: hand;"
-        );
-        bookBtn.setOnAction(e -> {
-            Alert alert = new Alert(Alert.AlertType.INFORMATION);
-            alert.setTitle("Book Appointment");
-            alert.setHeaderText(null);
-            alert.setContentText("Booking dialog will hook into AppointmentService in the next step.");
-            alert.showAndWait();
-        });
-
         HBox toolbarRow = new HBox(10, prevBtn, nextBtn, toolbarSpacer, bookBtn);
         toolbarRow.setAlignment(Pos.CENTER_LEFT);
-
+        //table ;
         ScrollPane scrollPane = new ScrollPane(scheduleBody);
         scrollPane.setFitToWidth(true);
         scrollPane.setStyle("-fx-background-color: transparent; -fx-background: transparent;");
@@ -179,20 +222,305 @@ public class AppointmentsWindow extends VBox {
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }
+    private Appointment findSelectedAppointment() throws StorageException { 
+        if (selectedAppointmentId == null) { 
+            return null; 
+        } 
+        for (Appointment appt : context.appointmentService.findAll()) { 
+            if (selectedAppointmentId.equals(appt.getAppointmentId())) { 
+                return appt; 
+            } 
+        } 
+        return null; 
+    } 
+    private void handleCancelAppointment(){
+        try { 
+            Appointment appt = findSelectedAppointment(); 
+            if (appt == null) {
+                showError("No Selection", "Select an appointment first."); 
+                return; 
+            } 
+            if (appt.getStatus() == AppointmentStatus.CANCELLED) { 
+                showError("Already Cancelled", "This appointment is already CANCELLED."); 
+                return; 
+            } 
 
-    private void updateDateLabel() {
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM d, yyyy");
-        if (dayBtn.isSelected()) {
-            DateRangeLabel.setText(selectedDate.format(fmt));
-        } else if (monthBtn.isSelected()) {
-            DateRangeLabel.setText(selectedDate.format(DateTimeFormatter.ofPattern("MMMM yyyy")));
-        } else {
-            LocalDate start = currentRangeStart();
-            LocalDate end = currentRangeEnd();
-            DateRangeLabel.setText(start.format(fmt) + " – " + end.format(fmt));
-        }
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION); 
+            confirm.setTitle("Cancel Appointment"); 
+            confirm.setHeaderText("Cancel " + appt.getAppointmentId() + "?"); 
+            confirm.setContentText("Patient: " + appt.getPatientId()); 
+
+            Optional<ButtonType> result = confirm.showAndWait(); 
+            if (!result.isPresent() || result.get() != ButtonType.OK){ 
+                return; 
+            } 
+
+            context.appointmentService.cancelAppointment(appt.getAppointmentId()); 
+            refreshSchedule(); 
+            showInfo("Cancelled", "Appointment cancelled successfully."); 
+        } catch (ValidationException | StorageException | IllegalArgumentException | IllegalStateException ex) { 
+            showError("Cancel Error", ex.getMessage()); 
+        } 
     }
+    private void handleReschedule(){
+        try { 
+            Appointment appt = findSelectedAppointment(); 
+            if (appt == null) { 
+                showError("No Selection", "Select an appointment first."); 
+                return;
+            } 
+            if (appt.getStatus() == AppointmentStatus.CANCELLED) { 
+                showError("Invalid Status", "Cannot reschedule a CANCELLED appointment."); 
+                return; 
+            }
+            List<Doctor> doctors = context.docService.getAllDr(); 
+            if (doctors.isEmpty()) { 
+                showError("No Doctors", "No doctors available for rescheduling."); 
+                return;
+            } 
+            
+            Dialog<ButtonType> dialog = new Dialog<>(); 
+            dialog.setTitle("Reschedule Appointment"); 
+            dialog.setHeaderText("Reschedule " + appt.getAppointmentId()); 
 
+            ButtonType saveType = new ButtonType("Save", ButtonBar.ButtonData.OK_DONE); 
+            dialog.getDialogPane().getButtonTypes().addAll(saveType, ButtonType.CANCEL); 
+
+            ComboBox<Doctor> doctorBox = new ComboBox<>(); 
+            doctorBox.getItems().addAll(doctors); 
+            doctorBox.getSelectionModel().selectFirst(); 
+            for (Doctor doc : doctors) { 
+                if (doc.getId().equals(appt.getDoctorId())) { 
+                    doctorBox.getSelectionModel().select(doc); 
+                    break; 
+                } 
+            } 
+            
+            DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd"); 
+            DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("HH:mm"); 
+
+            TextField dateField = new TextField(selectedDate.format(dateFmt));
+            dateField.setPromptText("yyyy-MM-dd"); 
+
+            TextField startTimeField = new TextField("09:00"); 
+            startTimeField.setPromptText("HH:mm"); 
+
+            TextField durationField = new TextField(String.valueOf(DEFAULT_DURATION_MINS)); 
+            durationField.setPromptText("Duration (minutes)"); 
+
+            TextField notesField = new TextField(); 
+            notesField.setPromptText("Updated notes");
+            
+            GridPane grid = new GridPane();
+            grid.setHgap(10);
+            grid.setVgap(10);
+            grid.setPadding(new Insets(16));
+            grid.add(new Label("Doctor:"), 0, 0); 
+            grid.add(doctorBox, 1, 0); 
+            grid.add(new Label("New Date:"), 0, 1); 
+            grid.add(dateField, 1, 1); 
+            grid.add(new Label("New Start Time:"), 0, 2); 
+            grid.add(startTimeField, 1, 2); 
+            grid.add(new Label("Duration (mins):"), 0, 3); 
+            grid.add(durationField, 1, 3); 
+            grid.add(new Label("Notes:"), 0, 4); 
+            grid.add(notesField, 1, 4); 
+            dialog.getDialogPane().setContent(grid);
+
+            Optional<ButtonType> choice = dialog.showAndWait(); 
+            if (choice.isPresent() && choice.get() == saveType) { 
+                Doctor newDoc = doctorBox.getValue(); 
+                String dateText = dateField.getText().trim(); 
+                String timeText = startTimeField.getText().trim(); 
+                String durationText = durationField.getText().trim(); 
+                String newNotes = notesField.getText().trim(); //NEW
+                
+                if (newDoc == null || dateText.isEmpty() || timeText.isEmpty() || durationText.isEmpty()) { 
+                    showError("Validation Error", "Doctor, Date, Start Time, and Duration are required."); 
+                    return;
+                }
+
+                LocalDate newDate = LocalDate.parse(dateText, dateFmt); 
+                LocalTime newStartTime = LocalTime.parse(timeText, timeFmt); 
+                int newDurationMins = Integer.parseInt(durationText); 
+
+                context.appointmentService.rescheduleAppointment(
+                        appt.getAppointmentId(),
+                        newDate,
+                        newStartTime,
+                        newDurationMins,
+                        getId(), 
+                        newNotes 
+                );
+                selectedDate = newDate; 
+                updateDateLabel(); 
+                refreshSchedule(); 
+                showInfo("Rescheduled", "Appointment rescheduled to " + newDate + " " + newStartTime + "."); //NEW
+            } 
+        } catch (DateTimeParseException ex) { //NEW
+            showError("Validation Error", "Use Date yyyy-MM-dd and Start Time HH:mm (example: 2026-12-20 and 09:00)."); //NEW
+        } catch (NumberFormatException ex) { //NEW
+            showError("Validation Error", "Duration must be a valid integer."); //NEW
+        } catch (ValidationException | StorageException | IllegalArgumentException | IllegalStateException ex) { //NEW
+            showError("Reschedule Error", ex.getMessage()); //NEW
+        } //NEW
+    }
+    private void handleCheckIn(){
+        try { 
+            Appointment appt = findSelectedAppointment(); 
+            if (appt == null) {
+                showError("No Selection", "Select an appointment first."); 
+                return; 
+            } 
+            if (appt.getStatus() != AppointmentStatus.BOOKED) { 
+                showError("Invalid Status", "Only BOOKED appointments can be checked in."); 
+                return; 
+            } 
+            ChoiceDialog<PriorityLevel> priorityDialog = new ChoiceDialog<>(PriorityLevel.NORMAL, PriorityLevel.values()); 
+            priorityDialog.setTitle("Check In Patient"); 
+            priorityDialog.setHeaderText("Select queue priority for " + appt.getAppointmentId()); 
+            priorityDialog.setContentText("Priority:"); 
+
+            Optional<PriorityLevel> chosenPriority = priorityDialog.showAndWait(); 
+            if (!chosenPriority.isPresent()) { 
+                return; 
+            } 
+
+            QueueEntry entry = context.checkInFacade.checkInPatient( 
+                    appt.getAppointmentId(), 
+                    chosenPriority.get(), 
+                    LocalDateTime.now() 
+            ); 
+            refreshSchedule(); 
+            showInfo("Checked In", "Token assigned: " + entry.getToken() + " (" + entry.getPriority() + ")"); //generate token auto
+        } catch (ValidationException | StorageException | IllegalArgumentException | IllegalStateException ex) { 
+            showError("Check-In Error", ex.getMessage()); 
+        } 
+    }
+   
+    private void handleBookAppointment(){
+        try{
+            List<Doctor> doctors = context.docService.getAllDr();
+            if(doctors.isEmpty()){
+                showError("No doctors" ,"Add a doctor before booking an appointment.");
+                return;
+            }
+            List<Department> departments = context.deptService.getAllDep();
+            if (departments.isEmpty()) { //NEW
+                showError("No Departments", "Add a department before booking an appointment."); //NEW
+                return; //NEW
+            }
+            
+            Dialog<ButtonType> dialog = new Dialog<>(); 
+            dialog.setTitle("Book Appointment"); 
+            dialog.setHeaderText("Create a new appointment"); 
+
+            ButtonType bookType = new ButtonType("Book", ButtonBar.ButtonData.OK_DONE); 
+            dialog.getDialogPane().getButtonTypes().addAll(bookType, ButtonType.CANCEL); 
+
+            ComboBox<Doctor> doctorBox = new ComboBox<>(); 
+            doctorBox.getItems().addAll(doctors); 
+            
+            ComboBox<Department> departmentBox = new ComboBox<>(); 
+            departmentBox.getItems().addAll(departments);
+            
+            departmentBox.setConverter(new StringConverter<Department>() { 
+                @Override 
+                public String toString(Department dept) { 
+                    return dept == null ? "" : dept.getName() + " (" + dept.getId() + ")"; 
+                }
+
+                @Override 
+                public Department fromString(String string) { 
+                    return null; 
+                } 
+            });
+            
+            TextField patientIdField = new TextField(); 
+            patientIdField.setPromptText("Patient ID"); 
+            
+            DateTimeFormatter dateFmt = DateTimeFormatter.ofPattern("yyyy-MM-dd"); 
+            DateTimeFormatter timeFmt = DateTimeFormatter.ofPattern("HH:mm");
+
+            TextField dateField = new TextField(selectedDate.format(dateFmt));
+            dateField.setPromptText("yyyy-MM-dd");
+            
+            TextField startTimeField = new TextField("09:00");
+            startTimeField.setPromptText("HH:mm");
+            
+            Label durationLabel = new Label(DEFAULT_DURATION_MINS + " mins (fixed)"); //NEW
+            durationLabel.setTextFill(Color.web("#475569")); //NEW
+
+            TextField notesField = new TextField();
+            notesField.setPromptText("Optional notes"); 
+
+            GridPane grid = new GridPane();
+            grid.setHgap(10); 
+            grid.setVgap(10); 
+            grid.setPadding(new Insets(16)); 
+            grid.add(new Label("Doctor:"), 0, 0);
+            grid.add(doctorBox, 1, 0); 
+            grid.add(new Label("Department:"), 0, 1); 
+            grid.add(departmentBox, 1, 1); 
+            grid.add(new Label("Patient ID:"), 0, 2); 
+            grid.add(patientIdField, 1, 2); 
+            grid.add(new Label("Date:"), 0, 3);
+            grid.add(dateField, 1, 3);
+            grid.add(new Label("Start Time:"), 0, 4);
+            grid.add(startTimeField, 1, 4);
+            grid.add(new Label("Duration:"), 0, 5);
+            grid.add(durationLabel, 1, 5); 
+            grid.add(new Label("Notes:"), 0, 6);
+            grid.add(notesField, 1, 6);
+            dialog.getDialogPane().setContent(grid); 
+
+            Optional<ButtonType> choice = dialog.showAndWait(); 
+            if (choice.isPresent() && choice.get() == bookType) { 
+                Doctor doc = doctorBox.getValue();
+                Department dept = departmentBox.getValue(); 
+                String patientId = patientIdField.getText().trim();
+                String dateText = dateField.getText().trim();
+                String timeText = startTimeField.getText().trim();
+                String notes = notesField.getText().trim();
+
+                if (doc == null || dept == null || patientId.isEmpty() || dateText.isEmpty() || timeText.isEmpty()) { 
+                    showError("Validation Error", "Doctor, Department, Patient ID, Date, and Start Time are required."); 
+                    return;
+                }
+                LocalDate date = LocalDate.parse(dateText, dateFmt);
+                LocalTime startTime = LocalTime.parse(timeText, timeFmt);
+                String departmentId = String.valueOf(dept.getId()); //NEW
+                String appointmentId = "APT-" + UUID.randomUUID().toString().substring(0, 8);
+                LocalDateTime createdAt = LocalDateTime.now();
+
+                context.appointmentService.bookAppointment(
+                        appointmentId,
+                        patientId,
+                        doc.getId(),
+                        departmentId,
+                        date,
+                        startTime,
+                        DEFAULT_DURATION_MINS, 
+                        notes,
+                        createdAt
+                );                        
+                refreshSchedule();
+                showInfo("Booked", "Appointment booked successfully (" + appointmentId + ").");
+            }
+        } catch (DateTimeParseException ex) {
+    showError("Validation Error", "Use Date yyyy-MM-dd and Start Time HH:mm (example: 2026-12-20 and 09:00).");
+} catch (ValidationException | StorageException | IllegalArgumentException | IllegalStateException ex) {
+    showError("Booking Error", ex.getMessage());
+}
+    }
+    private void showInfo(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+    
     private LocalDate currentRangeStart() {
         if (dayBtn.isSelected()) {
             return selectedDate;
@@ -211,6 +539,19 @@ public class AppointmentsWindow extends VBox {
             return selectedDate.with(TemporalAdjusters.lastDayOfMonth());
         }
         return currentRangeStart().plusDays(6);
+    }
+    
+    private void updateDateLabel() {
+        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("MMM d, yyyy");
+        if (dayBtn.isSelected()) {
+            DateRangeLabel.setText(selectedDate.format(fmt));
+        } else if (monthBtn.isSelected()) {
+            DateRangeLabel.setText(selectedDate.format(DateTimeFormatter.ofPattern("MMMM yyyy")));
+        } else {//week
+            LocalDate start = currentRangeStart();
+            LocalDate end = currentRangeEnd();
+            DateRangeLabel.setText(start.format(fmt) + " – " + end.format(fmt));
+        }
     }
 
     public void refreshSchedule() {
@@ -254,7 +595,7 @@ public class AppointmentsWindow extends VBox {
                     if (!doc.getId().equals(appt.getDoctorId())) {
                         continue;
                     }
-                    LocalDate apptDate = appt.getCreatedAt().toLocalDate();
+                    LocalDate apptDate = appt.getDate();
                     if (!apptDate.isBefore(start) && !apptDate.isAfter(end)) {
                         docSlots.add(appt);
                     }
@@ -296,7 +637,7 @@ public class AppointmentsWindow extends VBox {
         return card;
     }
 
-    private String cardStyle(boolean selected, AppointmentStatus status) {
+    private String cardStyle(boolean selected, AppointmentStatus status) {//aesth
         String border = selected ? "#0F4C5C" : "#CBD5E1";
         String bg = "#FFFFFF";
         if (status == AppointmentStatus.CHECKED_IN) {
@@ -327,7 +668,7 @@ public class AppointmentsWindow extends VBox {
         refreshSchedule();
     }
 
-    private void clearSelection() {
+    private void clearSelection() {//nothing selected
         selectedAppointmentId = null;
         selectedSlotLabel.setText("Select a slot to view, reschedule, cancel, or check in.");
         checkInBtn.setDisable(true);
@@ -343,7 +684,7 @@ public class AppointmentsWindow extends VBox {
         alert.showAndWait();
     }
 
-    private void stepDate(int delta) {
+    private void stepDate(int delta) {// moves selectedDate -1 / +1 d/m/y depending on which toggle is active
         if (dayBtn.isSelected()) {
             selectedDate = selectedDate.plusDays(delta);
         } else if (monthBtn.isSelected()) {
@@ -351,6 +692,7 @@ public class AppointmentsWindow extends VBox {
         } else {
             selectedDate = selectedDate.plusWeeks(delta);
         }
+        //update
         updateDateLabel();
         refreshSchedule();
     }
