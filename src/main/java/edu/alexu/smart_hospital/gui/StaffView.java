@@ -13,6 +13,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
+import java.util.stream.Collectors;
 
 public class StaffView extends VBox{
     private final AppContext context;
@@ -80,7 +81,7 @@ public class StaffView extends VBox{
         try {
             List<Users> staffOnly = context.authService.getAllUsers().stream()
                     .filter(u -> u.getRole() != Roles.DOCTOR && u.getRole() != Roles.PATIENT)
-                    .toList();
+                    .collect(Collectors.toList());
             staffData.setAll(staffOnly);
         } catch (StorageException e) {
             showAlert(Alert.AlertType.ERROR, "Storage Error", e.getMessage());
