@@ -40,10 +40,14 @@ public class PatientQueue extends VBox {
     
     private final Button callNextBtn = new Button("Call Next Patient");
     private final Button refreshBtn = new Button("Refresh");
-   
+   private final Button startConsultBtn = new Button("Start Consultation"); 
+    private final Button noShowBtn = new Button("No-Show"); 
+    private final Button completeBtn = new Button("Complete Visit");
+    
     private final TableView<QueueEntry> queueTable = new TableView<>();
     private final ObservableList<QueueEntry> queueData = FXCollections.observableArrayList(); 
     private final Map<String, String> doctorNames = new HashMap<>();
+    
     public PatientQueue(AppContext context, UserAccess userAccess){
         this.context = context;
         this.userAccess = userAccess;
@@ -56,6 +60,13 @@ public class PatientQueue extends VBox {
         refreshBtn.setStyle(SECONDARY_BTN);
         callNextBtn.setOnAction(e -> handleCallNext());
         refreshBtn.setOnAction(e -> refreshQueue());
+        startConsultBtn.setStyle(SECONDARY_BTN);
+        noShowBtn.setStyle(SECONDARY_BTN);
+        completeBtn.setStyle(SECONDARY_BTN);
+
+        startConsultBtn.setOnAction(e -> handleStartConsultation());
+        noShowBtn.setOnAction(e -> handleNoShow());
+        completeBtn.setOnAction(e -> handleCompleteVisit());
         buildKpiStrip(); 
         setupQueueTable(); 
         
@@ -63,6 +74,7 @@ public class PatientQueue extends VBox {
         VBox.setVgrow(tableCard, Priority.ALWAYS);
 
         getChildren().addAll(buildHeader(), kpiStrip, tableCard);
+        updateActionButtons(null);
         refreshQueue();
 }
    private HBox buildHeader() {
@@ -181,8 +193,8 @@ public class PatientQueue extends VBox {
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox toolbar = new HBox(10, heading, spacer, refreshBtn, callNextBtn); 
-        toolbar.setAlignment(Pos.CENTER_LEFT);
+    HBox toolbar = new HBox(10, heading, spacer, refreshBtn, startConsultBtn, noShowBtn, completeBtn, callNextBtn);
+    toolbar.setAlignment(Pos.CENTER_LEFT);
 
         VBox.setVgrow(queueTable, Priority.ALWAYS); 
 
@@ -214,6 +226,54 @@ public class PatientQueue extends VBox {
         showAlert(Alert.AlertType.ERROR, "Call Next Error", ex.getMessage());
     }
 }
+    private void handleStartConsultation() { // NEW
+        QueueEntry selected = queueTable.getSelectionModel().getSelectedItem(); // NEW
+        if (selected == null || selected.getStatus() != QueueStatus.CALLED) { // NEW
+            showAlert(Alert.AlertType.WARNING, "Invalid Selection", "Select a CALLED patient first."); // NEW
+            return; // NEW
+        } // NEW
+        try { // NEW
+            context.checkInFacade.startConsultation(selected.getAppointmentId()); // NEW
+            refreshQueue(); // NEW
+        } catch (HospitalException | IllegalStateException ex) { // NEW
+            showAlert(Alert.AlertType.ERROR, "Consultation Error", ex.getMessage()); // NEW
+        } // NEW
+    } // NEW
+
+    private void handleNoShow() { // NEW
+        QueueEntry selected = queueTable.getSelectionModel().getSelectedItem(); // NEW
+        if (selected == null || selected.getStatus() != QueueStatus.CALLED) { // NEW
+            showAlert(Alert.AlertType.WARNING, "Invalid Selection", "Select a CALLED patient first."); // NEW
+            return; // NEW
+        } // NEW
+        try { // NEW
+            context.checkInFacade.markNoShow(selected.getAppointmentId()); // NEW
+            refreshQueue(); // NEW
+        } catch (HospitalException | IllegalStateException ex) { // NEW
+            showAlert(Alert.AlertType.ERROR, "No-Show Error", ex.getMessage()); // NEW
+        } // NEW
+    } // NEW
+
+    private void handleCompleteVisit() { // NEW
+        QueueEntry selected = queueTable.getSelectionModel().getSelectedItem(); // NEW
+        if (selected == null || selected.getStatus() != QueueStatus.IN_CONSULTATION) { // NEW
+            showAlert(Alert.AlertType.WARNING, "Invalid Selection", "Select a patient IN_CONSULTATION first."); // NEW
+            return; // NEW
+        } // NEW
+        try { // NEW
+            context.checkInFacade.completeVisit(selected.getAppointmentId()); // NEW
+            refreshQueue(); // NEW
+        } catch (HospitalException | IllegalStateException ex) { // NEW
+            showAlert(Alert.AlertType.ERROR, "Complete Visit Error", ex.getMessage()); // NEW
+        } // NEW
+    } // NEW
+
+    private void updateActionButtons(QueueEntry selected) { // NEW
+        QueueStatus status = (selected != null) ? selected.getStatus() : null; // NEW
+        startConsultBtn.setDisable(status != QueueStatus.CALLED); // NEW
+        noShowBtn.setDisable(status != QueueStatus.CALLED); // NEW
+        completeBtn.setDisable(status != QueueStatus.IN_CONSULTATION); // NEW
+    } // NEW
 
 private String resolveSelectedDepartmentId() {
     QueueEntry selected = queueTable.getSelectionModel().getSelectedItem();
@@ -226,6 +286,9 @@ private String resolveSelectedDepartmentId() {
     return null;
 }
     public void refreshQueue() {
+        String previousSelectionId = queueTable.getSelectionModel().getSelectedItem() != null // NEW
+                ? queueTable.getSelectionModel().getSelectedItem().getAppointmentId() // NEW
+                : null; // NEW
         try {
             loadDoctorNames();
             List<QueueEntry> entries = new java.util.ArrayList<>();
@@ -240,6 +303,15 @@ private String resolveSelectedDepartmentId() {
             queueData.setAll(entries);
             updateKpiCounts(entries);
             callNextBtn.setDisable(entries.isEmpty());
+            if (previousSelectionId != null) { // NEW
+                for (QueueEntry entry : entries) { // NEW
+                    if (previousSelectionId.equals(entry.getAppointmentId())) { // NEW
+                        queueTable.getSelectionModel().select(entry); // NEW
+                        break; // NEW
+                    } // NEW
+                } // NEW
+            } // NEW
+            updateActionButtons(queueTable.getSelectionModel().getSelectedItem()); // NEW
         } catch (StorageException ex) {
             showAlert(Alert.AlertType.ERROR, "Queue Error", ex.getMessage());
         }
