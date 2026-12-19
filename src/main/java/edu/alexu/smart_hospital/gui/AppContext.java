@@ -11,6 +11,10 @@ import edu.alexu.smart_hospital.pattern.*;
 import edu.alexu.smart_hospital.billing.*;
 import edu.alexu.smart_hospital.service.DashboardService; 
 import edu.alexu.smart_hospital.service.ReportService; 
+import edu.alexu.smart_hospital.medical.*;
+import edu.alexu.smart_hospital.pharmacy.*;
+import edu.alexu.smart_hospital.service.ConsultationService;
+import edu.alexu.smart_hospital.service.PharmacyService;
 
 public class AppContext {
     public final Repository<Users,String> userRepo;
@@ -38,6 +42,14 @@ public class AppContext {
     public final DashboardService dashboardService;
     public final ReportService reportService;
     
+    public final Repository<MedicalRecord,String> medicalRecordRepo;
+    public final Repository<Consultation,String> consultationRepo;
+    public final Repository<Prescription,String> prescriptionRepo;
+    public final Repository<Medication,String> medicationRepo;
+
+    public final ConsultationService consultationService;
+    public final PharmacyService pharmacyService;
+    
     public AppContext() {
         this.userRepo = new FileRepo<>("user.dat",Users::getId);
         this.patientRepo = new FileRepo<>("patients.dat",Patient::getId);
@@ -52,6 +64,13 @@ public class AppContext {
         this.authService = new Authorization(userRepo);
         this.patientService = new PatientService(patientRepo);
         this.docService = new DocService(docRepo,userRepo);
+        this.medicalRecordRepo = new FileRepo<>("medical_records.dat", MedicalRecord::getRecordId);
+        this.consultationRepo = new FileRepo<>("consultations.dat", Consultation::getConsultationId);
+        this.prescriptionRepo = new FileRepo<>("prescriptions.dat", Prescription::getPrescriptionId);
+        this.medicationRepo = new FileRepo<>("medications.dat", Medication::getMedicationId);
+
+        this.consultationService = new ConsultationService(medicalRecordRepo, consultationRepo, prescriptionRepo);
+        this.pharmacyService = new PharmacyService(medicationRepo, prescriptionRepo);
         try {
             this.deptService = new DepService(deptRepo);
             this.appointmentRepo = new FileRepo<>("appointments.dat", Appointment::getAppointmentId);
