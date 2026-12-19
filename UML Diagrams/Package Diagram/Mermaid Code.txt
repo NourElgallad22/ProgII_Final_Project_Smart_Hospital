@@ -1,0 +1,37 @@
+flowchart TD
+    subgraph SmartHospital["edu.alexu.smart_hospital"]
+        main["main"]
+        gui["gui"]
+        service["service"]
+        pattern["pattern"]
+        repository["repository"]
+        roles["roles"]
+        Departments["Departments"]
+        exception["exception"]
+    end
+
+    main -.->|import| gui
+    main -.->|import| pattern
+    
+    gui -.->|import| service
+    gui -.->|import| repository
+    gui -.->|import| pattern
+    gui -.->|import| roles
+    gui -.->|import| Departments
+    gui -.->|import| exception
+    
+    service -.->|import| repository
+    service -.->|import| pattern
+    service -.->|import| roles
+    service -.->|import| Departments
+    service -.->|import| exception
+    
+    pattern -.->|import| roles
+    pattern -.->|import| Departments
+    pattern -.->|import| exception
+    
+    repository -.->|import| exception
+    
+    roles -.->|import| Departments
+
+    

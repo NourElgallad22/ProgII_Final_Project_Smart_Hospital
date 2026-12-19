@@ -4,7 +4,6 @@
  */
 package edu.alexu.smart_hospital.gui;
 
-
 import edu.alexu.smart_hospital.exception.StorageException;
 import edu.alexu.smart_hospital.pattern.UserAccess;
 import edu.alexu.smart_hospital.service.DashboardMetrics;
@@ -28,12 +27,12 @@ public class Dashboard extends BorderPane {
     private final UserAccess user;
     private final Sidebar sidebar;
 
-    private final KpiCard patients     = new KpiCard("Registered Patients", "all time",          "#2f7a4f");
-    private final KpiCard appointments = new KpiCard("Appointments Today",  "scheduled today",   "#6aa84f");
-    private final KpiCard waiting      = new KpiCard("Waiting Queue",       "in queue now",      "#c9a227");
-    private final KpiCard revenue      = new KpiCard("Revenue Today",       "payments received", "#1f4d34");
-    private final BarChart<String, Number> chart =
-            new BarChart<>(new CategoryAxis(), new NumberAxis());
+    private final KpiCard patients = new KpiCard("Registered Patients", "all time", "#2f7a4f");
+    private final KpiCard appointments = new KpiCard("Appointments Today", "scheduled today", "#6aa84f");
+    private final KpiCard waiting = new KpiCard("Waiting Queue", "in queue now", "#c9a227");
+    private final KpiCard revenue = new KpiCard("Revenue Today", "payments received", "#1f4d34");
+    private final BarChart<String, Number> chart
+            = new BarChart<>(new CategoryAxis(), new NumberAxis());
 
     private final Node overview;   // built once, reused when returning to Overview
 
@@ -43,11 +42,13 @@ public class Dashboard extends BorderPane {
         this.user = user;
 
         var css = getClass().getResource("/dashboard.css");
-        if (css != null) getStylesheets().add(css.toExternalForm());
+        if (css != null) {
+            getStylesheets().add(css.toExternalForm());
+        }
         getStyleClass().add("dashboard");
 
         // replace the two strings with your user class's real name/role getters
-        sidebar = new Sidebar("Admin User", "Administrator", this::navigate);
+        sidebar = new Sidebar(user.getUser().getName(), user.getUser().getRole(), this::navigate, this::logout);
         setLeft(sidebar);
 
         overview = buildOverview();
@@ -55,23 +56,50 @@ public class Dashboard extends BorderPane {
     }
 
     // navigation 
-
     private void navigate(String key) {
         Node view;
         switch (key) {
-            case "Overview": refresh(); view = overview;               break;
-            case "Patients": view = new ViewPatients(context, user);   break;
-            case "Doctors":  view = new DrDepView(context, user);      break;
-            case "Consultations": view = new ConsultationView(context, user);        break;
-            case "Pharmacy": view = new PharmacyView(context, user);       break;
-            case "Billing":  view = new BillingPage(context, user);    break;
-            case "Reports":  view = new ReportsPage(context, user);     break;
-            case "Appointments": view = new AppointmentsWindow(context, user); break;
-            case "Queue": view = new PatientQueue(context, user); break;
-            default:         view = placeholder(key);
+            case "Overview":
+                refresh();
+                view = overview;
+                break;
+            case "Patients":
+                view = new ViewPatients(context, user);
+                break;
+            case "Doctors":
+                view = new DrDepView(context, user);
+                break;
+            case "Billing":
+                view = new BillingPage(context, user);
+                break;
+            case "Reports":
+                view = new ReportsPage(context, user);
+                break;
+            case "Appointments":
+                view = new AppointmentsWindow(context, user);
+                break;
+            case "Queue":
+                view = new PatientQueue(context, user);
+                break;
+            default:
+                view = placeholder(key);
         }
         setCenter(view);
         sidebar.setActive(key);
+    }
+
+    private void logout() {
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+        confirm.setTitle("Confirm Logout");
+        confirm.setHeaderText("Sign out of KLNS Hospital System?");
+        confirm.setContentText("You will be returned to login screen.");
+
+        confirm.showAndWait().ifPresent(response -> {
+            if (response == javafx.scene.control.ButtonType.OK) {
+                javafx.stage.Stage stage = (javafx.stage.Stage) getScene().getWindow();
+                new LoginView(stage, context).show();
+            }
+        });
     }
 
     private Node placeholder(String key) {
@@ -83,7 +111,6 @@ public class Dashboard extends BorderPane {
     }
 
     // overview page
-
     private Node buildOverview() {
         Label title = new Label("Dashboard");
         title.getStyleClass().add("page-title");

@@ -155,7 +155,7 @@ public class AppointmentService {
         if(weekStart == null){
             throw new ValidationException("Date cannot be null.");
         }
-        LocalDate weekEnd = weekStart.plusDays(7);
+        LocalDate weekEnd = weekStart.plusDays(6);
         List<Appointment> schedule = new ArrayList<>();
         for(Appointment appt: appointmentRepo.findAll()){
             LocalDate apptDate = appt.getDate();

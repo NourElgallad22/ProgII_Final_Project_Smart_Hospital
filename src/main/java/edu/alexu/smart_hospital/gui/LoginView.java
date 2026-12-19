@@ -21,34 +21,32 @@ public class LoginView {
     
     public void show() {
         VBox left = new VBox(15);
+        left.getStyleClass().add("sidebar");
         left.setAlignment(Pos.CENTER);
-        left.setPrefWidth(320);
+        left.setPrefWidth(290);
+        left.setPadding(new Insets(32));
         
-        Label logo = new Label("IDK Hospital");
-        logo.setTextFill(Color.AQUA);
-        logo.setFont(Font.font("System",FontWeight.BOLD,32));
-        Label subLogo = new Label("SMART HOSPITAL SYSTEM");
-        subLogo.setTextFill(Color.AZURE);
-        subLogo.setFont(Font.font("System",FontWeight.SEMI_BOLD,12));
+        Label logo = new Label("KLNS");
+        logo.getStyleClass().add("brand");
+        Label subLogo = new Label("HOSPITAL SYSTEM");
+        subLogo.getStyleClass().add("brand-sub");
         Label menu = new Label("Clinics, Queue, Pharmacy & Billing Management");
-        menu.setTextFill(Color.AQUAMARINE);
+        menu.setStyle("-fx-text-fill: #cde3d4; -fx-text-alignment: center; -fx-padding: 15 0 0 0;");
         menu.setWrapText(true);
         menu.setAlignment(Pos.CENTER);
-        menu.setStyle("-fx-text-alignment: center; -fx-padding: 15 0 0 0;");
         
         left.getChildren().addAll(logo,subLogo,menu);
         
         VBox form = new VBox(14);
         form.setAlignment(Pos.CENTER_LEFT);
         form.setPadding(new Insets(40,50,40,50));
-        form.setStyle("-fx-background-color: #F8FAFC;");
+        form.setStyle("-fx-background-color: white;");
         HBox.setHgrow(form,Priority.ALWAYS);
         
-        Label welcome = new Label("Welcome");
-        welcome.setTextFill(Color.AQUA);
-        welcome.setFont(Font.font("System",FontWeight.BOLD,24));
-        Label prompt = new Label("Sign in with your hospital staff credentials:");
-        prompt.setTextFill(Color.BLACK);
+        Label welcome = new Label("Staff Sign In");
+        welcome.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: #1f4d34;");
+        Label prompt = new Label("Enter your hospital credentials to continue");
+         prompt.setStyle("-fx-font-size: 12px; -fx-font-style: italic; -fx-text-fill: #5a7362;");
         
         TextField username = new TextField();
         username.setPromptText("Username: ");
@@ -59,18 +57,21 @@ public class LoginView {
         password.setPrefHeight(38);
         
         Label error = new Label();
-        error.setTextFill(Color.RED);
+        error.setStyle("-fx-text-fill: #a63d2f; -fx-font-weight: bold; -fx-font-size: 12px;");
         error.setWrapText(true);
         
         Button login = new Button("Sign In");
         login.setPrefHeight(40);
         login.setMaxWidth(Double.MAX_VALUE);
-        login.setStyle("-fx-background-color: #0F4C5C; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;");
+        
         Runnable attemptLogin = () -> {
             error.setText("");
             try {
                 UserAccess access = context.authService.login(username.getText(), password.getText());
-//                new MainDashboard().show();
+                Dashboard dashboard = new Dashboard(context,access);
+                stage.setScene(new Scene(dashboard,1200,750));
+                stage.setTitle("KLNS Hospital System - Dashboard");
+                stage.centerOnScreen();
             } catch(HospitalException ex) {
                 error.setText(ex.getMessage());
             }
@@ -81,8 +82,10 @@ public class LoginView {
         form.getChildren().addAll(welcome,prompt,new Label("Username"),username,new Label("Password"),password,error,login);
         
         HBox root = new HBox(left,form);
+        UITheme.apply(root);
+        
         Scene scene = new Scene(root,760,440);
-        stage.setTitle("WTV Hospital System - Login");
+        stage.setTitle("KLNS Hospital System - Login");
         stage.setScene(scene);
         stage.centerOnScreen();
         stage.show();

@@ -1,0 +1,33 @@
+flowchart LR
+    %% Actors & Objects
+    Admin(["Actor: Admin"])
+    View["drDepView : DrDepView"]
+    Service["docService : DocService"]
+    Access["userAccess : RolePermissionDecorator"]
+    Base["baseAccess : BaseUserAccess"]
+    User["adminUser : Admin"]
+    DocRepo["docRepo : FileRepo"]
+    UserRepo["userRepo : FileRepo"]
+    Factory["UserFactory"]
+    Doc["newDoc : Doctor"]
+
+    %% Numbered Message Flow
+    Admin -->|"1: clicks save Doctor"| View
+    View --> |"1.1: addDoc(userAccess,...)"| Service
+    Service -->|"1.1.1: checkCanManageDoc()"| Access
+    Access -->|"1.1.1.1: getUser()"| Base
+    Base --> |"1.1.1.2: getRole() -> ADMIN"| User
+    
+    Service --> |"1.1.2: findAll()"| UserRepo
+
+    Service --> |"1.1.3: createDoctor(...)"| Factory
+    Factory --> |"1.1.3.1: <<create>>"| Doc
+
+    Service --> |"1.1.4: save(newDoc)"| DocRepo
+    Service --> |"1.1.5: save(newDoc)"| UserRepo
+
+    View --> |"1.2: refreshAll()"| Service
+    Service --> |"1.2.1: getAllDr()"| DocRepo
+    View --> |"1.3: showAlert('Success')"| Admin
+
+    
