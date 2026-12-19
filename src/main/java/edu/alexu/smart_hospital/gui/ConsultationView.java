@@ -1,4 +1,4 @@
-package edu.alexu.smart_hospital.gui;
+/*package edu.alexu.smart_hospital.gui;
 
 
 import edu.alexu.smart_hospital.exception.HospitalException;
@@ -118,3 +118,4 @@ public class ConsultationView extends BorderPane {
     
     
 }
+*/
