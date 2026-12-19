@@ -3,9 +3,7 @@ package edu.alexu.smart_hospital.gui;
 import edu.alexu.smart_hospital.Appointment.*;
 import edu.alexu.smart_hospital.Departments.*;
 import edu.alexu.smart_hospital.Queue.*;
-import edu.alexu.smart_hospital.exception.HospitalException;
-import edu.alexu.smart_hospital.exception.StorageException;
-import edu.alexu.smart_hospital.exception.ValidationException;
+import edu.alexu.smart_hospital.exception.*;
 import edu.alexu.smart_hospital.pattern.UserAccess;
 import edu.alexu.smart_hospital.roles.Doctor;
 import java.time.*;
@@ -14,18 +12,14 @@ import java.util.HashMap;
 import javafx.beans.property.SimpleStringProperty; 
 import javafx.collections.FXCollections; 
 import javafx.collections.ObservableList;
-import java.util.ArrayList;
 import java.util.List;
 import javafx.geometry.Insets;
-import java.util.Optional;
 import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
 import javafx.scene.text.Font;
 import javafx.scene.text.FontWeight;
-import javafx.util.StringConverter;
-import java.util.UUID;
+
 
 public class PatientQueue extends VBox {
     private static final String BLACK_CSS = "-fx-text-fill: #000000;";
@@ -114,7 +108,7 @@ public class PatientQueue extends VBox {
         card.setStyle( 
                 "-fx-background-color: " + bgHex + ";" + 
                 "-fx-border-color: " + accentHex + ";" + 
-                "-fx-border-width: 0 0 0 2;" + 
+                "-fx-border-width: 0 0 0 1;" + 
                 "-fx-border-radius: 8;" + 
                 "-fx-background-radius: 8;" 
         ); 
@@ -232,24 +226,16 @@ private String resolveSelectedDepartmentId() {
     return null;
 }
     public void refreshQueue() {
-    String departmentId = resolveSelectedDepartmentId();
-    if (departmentId == null || departmentId.isBlank()) {
-        queueData.clear();
-        updateKpiCounts(java.util.Collections.emptyList());
-        callNextBtn.setDisable(true);
-        return;
+        try {
+            loadDoctorNames();
+            List<QueueEntry> entries = context.queueRepo.findAll();
+            queueData.setAll(entries);
+            updateKpiCounts(entries);
+            callNextBtn.setDisable(entries.isEmpty());
+        } catch (StorageException ex) {
+            showAlert(Alert.AlertType.ERROR, "Queue Error", ex.getMessage());
+        }
     }
-
-    try {
-        List<QueueEntry> entries = context.queueManager.getWaitingEntries(departmentId);
-        queueData.setAll(entries);
-        updateKpiCounts(entries);
-        callNextBtn.setDisable(entries.isEmpty());
-    } catch (HospitalException ex) {
-        showAlert(Alert.AlertType.ERROR, "Queue Error", ex.getMessage());
-    }
-}
-
     private void loadDoctorNames() { // NEW
         doctorNames.clear(); // NEW
         try { // NEW
