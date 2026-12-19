@@ -65,6 +65,7 @@ public class Dashboard extends BorderPane {
             case "Billing":  view = new BillingPage(context, user);    break;
             case "Reports": view = new ReportsPage(context, user);     break;
             case "Appointments": view = new AppointmentsWindow(context, user); break;
+            case "Queue": view = new PatientQueue(context, user); break;
             default:         view = placeholder(key);
         }
         setCenter(view);
