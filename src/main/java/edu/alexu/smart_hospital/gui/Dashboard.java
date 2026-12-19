@@ -71,6 +71,7 @@ public class Dashboard extends BorderPane {
                 break;
             case "Staff":
                 view = new StaffView(context, user);
+                break;
             case "Billing":
                 view = new BillingPage(context, user);
                 break;
