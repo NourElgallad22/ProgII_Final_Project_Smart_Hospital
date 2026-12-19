@@ -205,7 +205,7 @@ public class ConsultationView extends BorderPane {
     private void refreshPatientSummary(){
         if(selectedPatient==null) return;
         try{
-            MedicalRecord mr=context.consultationService.getOrCreateMedicalRecord(selectedPatient.getId());
+            MedicalRecord mr=context.consultationService.getOrCreateMedRecord(selectedPatient.getId());
             allergiesList.setItems(FXCollections.observableArrayList(mr.getAllergies()));
 
             List<Consultation> past=context.consultationService.getPatientConsultations(selectedPatient.getId());
@@ -241,13 +241,13 @@ public class ConsultationView extends BorderPane {
         }
         try {
             String doctorId=currentUser.getUser().getId();
-            activeConsultation=context.consultationService.startConsultation(currentUser,selectedPatient.getId(),doctorId,null);
+            activeConsultation=context.consultationService.startConsult(currentUser,selectedPatient.getId(),doctorId,null);
             statusBadge.setText("IN PROGRESS ("+activeConsultation.getConsultationId()+")");
             startVisitBtn.setDisable(true);
             completeVisitBtn.setDisable(false);
             setWorkspaceEnabled(true);
             refreshPatientSummary();
-        }catch (ValidationException e){
+        }catch (HospitalException e){
             showAlert(Alert.AlertType.ERROR,"Cannot Start Visit",e.getMessage());
         }
     }
@@ -293,7 +293,7 @@ public class ConsultationView extends BorderPane {
             PrescriptionItem item=new PrescriptionItem(
                     med.getMedicationId(),med.getName(),
                     dosageField.getText(),freqField.getText(),
-                    durationField.getText(),instructionsField.getText(),qty
+                    durationField.getText(),instructionsField.getText(),qty,med.getUnitPrice()
             );
             draftMxItems.add(item);
             mxPreviewList.getItems().add(med.getName()+" - "+qty+" units ("+dosageField.getText()+", "+freqField.getText()+")");
@@ -304,7 +304,7 @@ public class ConsultationView extends BorderPane {
             instructionsField.clear();
         } catch (NumberFormatException e) {
             showAlert(Alert.AlertType.ERROR,"Invalid Quantity","Quantity must be a whole number.");
-        } catch (ValidationException e) {
+        } catch (HospitalException e) {
             showAlert(Alert.AlertType.ERROR,"Error",e.getMessage());
         }
     } 

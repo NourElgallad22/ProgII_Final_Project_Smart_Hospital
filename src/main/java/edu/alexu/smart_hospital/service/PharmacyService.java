@@ -54,15 +54,15 @@ public class PharmacyService {
         return result;
     }
     
-    public List<Prescription> getPendingPrescription() throws StorageException{
+    public List<Prescription> getPendingPrescriptions() throws StorageException{
         List<Prescription> result=new ArrayList<>();
         for(Prescription mx:prescriptionRepo.findAll()){
-            if(mx.getStatus()==PrescriptionStatus.PENDING||rx.getStatus()==PrescriptionStatus.PARTIALLY_DISPENSED)
+            if(mx.getStatus()==PrescriptionStatus.PENDING||mx.getStatus()==PrescriptionStatus.PARTIALLY_DISPENSED)
                 result.add(mx);
         }
         return result;
     }
-    public synchronized Prescription dispenseItem(UserAccess user,String prescriptionId,Status medicationid,int qtyToDispense) throws HospitalException{
+    public synchronized Prescription dispenseItem(UserAccess user,String prescriptionId,String medicationId,int qtyToDispense) throws HospitalException{
         user.checkCanDispense();
         Optional<Prescription> foundMx=prescriptionRepo.findByID(prescriptionId);
         if(foundMx.isEmpty()){
@@ -90,7 +90,14 @@ public class PharmacyService {
         return mx;
     }
     public Prescription rejectPrescription(UserAccess user,String prescriptionId, String reason) throws HospitalException{
-        user,checkCanDispense();
+        user.checkCanDispense();
+        Optional<Prescription> foundMx=prescriptionRepo.findByID(prescriptionId);
+        if(foundMx.isEmpty())
+            throw new EntityNotFound("Prescription with ID: "+prescriptionId+" not found.");
+        Prescription mx=foundMx.get();
+        mx.reject(reason);
+        prescriptionRepo.save(mx);
+        return mx;
         
     }
     
