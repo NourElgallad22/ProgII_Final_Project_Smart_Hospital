@@ -30,52 +30,40 @@ public class DrDepView extends VBox {
         this.context = context;
         this.userAccess = userAccess;
         
-        setPadding(new Insets(25));
-        setSpacing(20);
-        setStyle("-fx-background-color: #F8FAFC");
-        
-        HBox deptHeader = new HBox(15);
-        deptHeader.setAlignment(Pos.CENTER_LEFT);
-        Label depttitle = new Label("Hospital Departments");
-        depttitle.setFont(Font.font("System",FontWeight.BOLD,18));
-        depttitle.setTextFill(Color.web("#0F172A"));
-        
-        Region deptSpacer = new Region();
-        HBox.setHgrow(deptSpacer, Priority.ALWAYS);
+        UITheme.apply(this);
+        setPadding(new Insets(24));
+        setSpacing(18);
         
         Button addDep = new Button("+ Add Department");
-        addDep.setStyle("-fx-background-color: #0F4C5C; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 14; -fx-background-radius: 6; -fx-cursor: hand;");
         addDep.setOnAction(e -> showAddDepDialog());
         
-        deptHeader.getChildren().addAll(depttitle,deptSpacer,addDep);
-        
-        deptChipPane.setPadding(new Insets(12));
-        deptChipPane.setStyle("-fx-background-color: white; -fx-border-color: #E2E8F0; -fx-border-radius: 8; -fx-background-radius: 8;");
-        
-        HBox docHeader = new HBox(15);
-        docHeader.setAlignment(Pos.CENTER_LEFT);
-        VBox docTitleBox = new VBox(4);
-        Label doctitle = new Label("Doctors & Schedules");
-        doctitle.setFont(Font.font("System",FontWeight.BOLD,20));
-        doctitle.setTextFill(Color.web("#0F172A"));
-        
-        Label docSub = new Label("Manage doctor profiles, working hours, consultation fees and active status");
-        docSub.setTextFill(Color.BLACK);
-        
-        docTitleBox.getChildren().addAll(doctitle,docSub);
-        Region docSpacer = new Region();
-        HBox.setHgrow(docSpacer, Priority.ALWAYS);
-        
         Button addDoc = new Button("+ Add Doctor");
-        addDoc.setStyle("-fx-background-color: #0F4C5C; -fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 8 14; -fx-background-radius: 6; -fx-cursor: hand;");
         addDoc.setOnAction(e -> showDrDialog(null));
         
-        docHeader.getChildren().addAll(doctitle,docSpacer,addDoc);
+        HBox headerActions = new HBox(10,addDep,addDoc);
+        headerActions.setAlignment(Pos.CENTER_RIGHT);
+        HBox banner = UITheme.buildHeader(
+                "Doctors & Departments",
+                "Manage hospital departments, working hours, consultation fees & active status",
+                headerActions
+        );
+        
+        Label deptLabel = new Label("Active Departments");
+        deptLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #1f4d34;");
+        
+        VBox deptCard = new VBox(10, deptLabel, deptChipPane);
+        deptCard.getStyleClass().add("panel");
+        deptCard.setPadding(new Insets(14, 18, 14, 18));
+        deptCard.setStyle("-fx-background-color: white; -fx-background-radius: 4; -fx-border-color: #b9ccbd; -fx-border-radius: 4;");
         
         setupDrTable();
+        UITheme.styleTable(docTable);
+        VBox tableCard = new VBox(docTable);
+        tableCard.getStyleClass().add("panel");
         VBox.setVgrow(docTable, Priority.ALWAYS);
+        VBox.setVgrow(tableCard, Priority.ALWAYS);
         
-        getChildren().addAll(deptHeader,deptChipPane,docHeader,docTable);
+        getChildren().addAll(banner,deptCard,tableCard);
         refreshAll();
     }
     
@@ -107,12 +95,10 @@ public class DrDepView extends VBox {
         
         TableColumn<Doctor,Void> action = new TableColumn<>("Actions");
         action.setCellFactory(col -> new TableCell<>() {
-            private final Button edit = new Button("Edit");
-            private final Button toggle = new Button("Toggle");
+            private final Button edit = UITheme.secondaryButton("Edit");
+            private final Button toggle = UITheme.secondaryButton("Toggle");
             private final HBox box = new HBox(6,edit,toggle);
             {
-                edit.setStyle("-fx-background-color: #E2E8F0; -fx-text-fill: #0F172A; -fx-font-weight: bold; -fx-cursor: hand;");
-                toggle.setStyle("-fx-background-color: #FEF3C7; -fx-text-fill: #92400E; -fx-font-weight: bold; -fx-cursor: hand;");
                 edit.setOnAction(e -> showDrDialog(getTableView().getItems().get(getIndex())));
                 toggle.setOnAction(e -> {
                     Doctor d = getTableView().getItems().get(getIndex());
@@ -144,7 +130,7 @@ public class DrDepView extends VBox {
             deptChipPane.getChildren().clear();
             for(Department dep : context.deptService.getAllDep()) {
                 Label chip = new Label(dep.getName()+" ("+dep.getId()+")");
-                chip.setStyle("-fx-background-color: #E0F2FE; -fx-text-fill: #0369A1; -fx-font-weight: bold; -fx-padding: 6 12; -fx-background-radius: 15;");
+                chip.getStyleClass().add("badge-paid");
                 deptChipPane.getChildren().add(chip);
             }
             docData.setAll(context.docService.getAllDr());
