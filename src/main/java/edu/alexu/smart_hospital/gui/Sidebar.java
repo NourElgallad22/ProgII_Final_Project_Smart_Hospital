@@ -16,7 +16,7 @@ import edu.alexu.smart_hospital.roles.Roles;
 public class Sidebar extends VBox {
 
     private static final String[] ITEMS = {
-        "Overview", "Patients", "Doctors", "Appointments",
+        "Overview", "Patients", "Doctors","Staff", "Appointments",
         "Queue", "Consultations", "Pharmacy", "Billing", "Reports"
     };
 
