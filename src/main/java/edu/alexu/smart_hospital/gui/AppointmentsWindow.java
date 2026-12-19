@@ -68,6 +68,7 @@ public class AppointmentsWindow extends VBox {
         this.selectedAppointmentId = null;
         //controls
         this.DateRangeLabel = new Label();
+        
         this.Status = new Label("Online");
         this.selectedSlotLabel = new Label("Select a slot to view, reschedule, cancel, or check in.");
         //buttons
@@ -86,13 +87,15 @@ public class AppointmentsWindow extends VBox {
         this.scheduleBody = new VBox(8);
         this.DateRangeLabel.setFont(Font.font("System", 12));
         this.DateRangeLabel.setTextFill(Color.BLACK);
+        this.DateRangeLabel.setStyle("-fx-text-fill: #000000;");
 
         this.Status.setFont(Font.font("System", FontWeight.BOLD, 12));
         this.Status.setStyle("-fx-background-color: #E0F2FE; -fx-text-fill: #0369A1; -fx-padding: 6 14; -fx-background-radius: 999;"); 
 
         this.selectedSlotLabel.setFont(Font.font("System", 13));
         this.selectedSlotLabel.setTextFill(Color.BLACK);
-
+        this.selectedSlotLabel.setStyle("-fx-text-fill: #000000;"); 
+        
         this.dayBtn.setToggleGroup(this.modeGroup);
         this.weekBtn.setToggleGroup(this.modeGroup);
         this.monthBtn.setToggleGroup(this.modeGroup);
@@ -141,9 +144,11 @@ public class AppointmentsWindow extends VBox {
         Label title = new Label("Appointments");
         title.setFont(Font.font("System", FontWeight.BOLD, 24));
         title.setTextFill(Color.BLACK);
-
+        title.setStyle("-fx-text-fill: #000000;"); 
+        
         Label subtitle = new Label("Hospital operations  •  Doctor schedules & check-in");
-        subtitle.setTextFill(Color.web("#64748B"));
+        subtitle.setTextFill(Color.BLACK); // UPDATED
+        subtitle.setStyle("-fx-text-fill: #000000;");
         titleBox.getChildren().addAll(title, subtitle);
 
         Region spacer = new Region();
@@ -163,8 +168,11 @@ public class AppointmentsWindow extends VBox {
         VBox headingBox = new VBox(2);
         Label heading = new Label("Doctor Schedule");
         heading.setFont(Font.font("System", FontWeight.BOLD, 17));
-        heading.setTextFill(Color.web("#0F172A"));
+        heading.setTextFill(Color.BLACK);
+        heading.setStyle("-fx-text-fill: #000000;"); 
+        
         DateRangeLabel.setTextFill(Color.BLACK);
+        DateRangeLabel.setStyle("-fx-text-fill: #000000;"); 
         headingBox.getChildren().addAll(heading, DateRangeLabel);
 
         Region headerSpacer = new Region();
@@ -190,6 +198,7 @@ public class AppointmentsWindow extends VBox {
 
     private HBox buildActionBar() {
         selectedSlotLabel.setTextFill(Color.BLACK);
+        selectedSlotLabel.setStyle("-fx-text-fill: #000000;");
         checkInBtn.setDisable(true);
         rescheduleBtn.setDisable(true);
         cancelBtn.setDisable(true);
@@ -201,6 +210,36 @@ public class AppointmentsWindow extends VBox {
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }
+    private StringConverter<Doctor> doctorStringConverter() { // NEW
+        return new StringConverter<Doctor>() {
+            @Override
+            public String toString(Doctor d) {
+                if (d == null) {
+                    return "";
+                }
+                String deptName = d.getDepartment() != null ? " - " + d.getDepartment().getName() : "";
+                return d.getName() + " (" + d.getId() + ")" + deptName;
+            }
+
+            @Override
+            public Doctor fromString(String s) {
+                return null;
+            }
+        };
+    }
+
+    private void configureDoctorComboBox(ComboBox<Doctor> doctorBox) { // NEW
+        doctorBox.setConverter(doctorStringConverter());
+        doctorBox.setCellFactory(lv -> new ListCell<Doctor>() {
+            @Override
+            protected void updateItem(Doctor d, boolean empty) {
+                super.updateItem(d, empty);
+                setText(empty || d == null ? null : doctorStringConverter().toString(d));
+                setStyle("-fx-text-fill: #000000;");
+            }
+        });
+    }
+    
     private Appointment findSelectedAppointment() throws StorageException { 
         if (selectedAppointmentId == null) { 
             return null; 
@@ -267,6 +306,7 @@ public class AppointmentsWindow extends VBox {
 
             ComboBox<Doctor> doctorBox = new ComboBox<>(); 
             doctorBox.getItems().addAll(doctors); 
+            configureDoctorComboBox(doctorBox); 
             doctorBox.getSelectionModel().selectFirst(); 
             for (Doctor doc : doctors) { 
                 if (doc.getId().equals(appt.getDoctorId())) { 
@@ -293,15 +333,26 @@ public class AppointmentsWindow extends VBox {
             TextField notesField = new TextField(); 
             notesField.setPromptText("Updated notes");
             
+            Label lblDoctor = new Label("Doctor:"); 
+            Label lblDate = new Label("New Date:"); 
+            Label lblTime = new Label("New Start Time:");
+            Label lblDuration = new Label("Duration (mins):");
+            Label lblNotes = new Label("Notes:"); 
+            lblDoctor.setStyle("-fx-text-fill: #000000;"); 
+            lblDate.setStyle("-fx-text-fill: #000000;"); 
+            lblTime.setStyle("-fx-text-fill: #000000;"); 
+            lblDuration.setStyle("-fx-text-fill: #000000;"); 
+            lblNotes.setStyle("-fx-text-fill: #000000;"); 
+            
             GridPane grid = new GridPane();
             grid.setHgap(12); 
             grid.setVgap(10);
             grid.setPadding(new Insets(20)); 
-            grid.addRow(0, new Label("Doctor:"), doctorBox); 
-            grid.addRow(1, new Label("New Date:"), dateField); 
-            grid.addRow(2, new Label("New Start Time:"), startTimeField); 
-            grid.addRow(3, new Label("Duration (mins):"), durationField); 
-            grid.addRow(4, new Label("Notes:"), notesField); 
+            grid.addRow(0, lblDoctor, doctorBox); 
+            grid.addRow(1, lblDate, dateField); 
+            grid.addRow(2, lblTime, startTimeField); 
+            grid.addRow(3, lblDuration, durationField); 
+            grid.addRow(4, lblNotes, notesField); 
             dialog.getDialogPane().setContent(grid);
 
             Optional<ButtonType> choice = dialog.showAndWait(); 
@@ -396,7 +447,8 @@ public class AppointmentsWindow extends VBox {
             dialog.getDialogPane().getButtonTypes().addAll(bookType, ButtonType.CANCEL); 
 
             ComboBox<Doctor> doctorBox = new ComboBox<>(); 
-            doctorBox.getItems().addAll(doctors); 
+            doctorBox.getItems().addAll(doctors);
+            configureDoctorComboBox(doctorBox); 
             doctorBox.setConverter(new StringConverter<Doctor>() {
     @Override
     public String toString(Doctor d) {
@@ -447,18 +499,33 @@ public class AppointmentsWindow extends VBox {
 
             TextField notesField = new TextField();
             notesField.setPromptText("Optional notes"); 
-
+            
+            Label lblDoctor = new Label("Doctor:"); 
+            Label lblDept = new Label("Department:"); 
+            Label lblPatient = new Label("Patient ID:");
+            Label lblDate = new Label("Date:"); 
+            Label lblTime = new Label("Start Time:"); 
+            Label lblDuration = new Label("Duration:"); 
+            Label lblNotes = new Label("Notes:"); 
+            lblDoctor.setStyle("-fx-text-fill: #000000;"); 
+            lblDept.setStyle("-fx-text-fill: #000000;"); 
+            lblPatient.setStyle("-fx-text-fill: #000000;"); 
+            lblDate.setStyle("-fx-text-fill: #000000;"); 
+            lblTime.setStyle("-fx-text-fill: #000000;"); 
+            lblDuration.setStyle("-fx-text-fill: #000000;"); 
+            lblNotes.setStyle("-fx-text-fill: #000000;"); 
+            
             GridPane grid = new GridPane();
             grid.setHgap(12); 
             grid.setVgap(10);
             grid.setPadding(new Insets(20)); 
-            grid.addRow(0, new Label("Doctor:"), doctorBox);
-            grid.addRow(1, new Label("Department:"), departmentBox); 
-            grid.addRow(2, new Label("Patient ID:"), patientIdField); 
-            grid.addRow(3, new Label("Date:"), dateField); 
-            grid.addRow(4, new Label("Start Time:"), startTimeField); 
-            grid.addRow(5, new Label("Duration:"), durationLabel); 
-            grid.addRow(6, new Label("Notes:"), notesField); 
+            grid.addRow(0, lblDoctor, doctorBox); // UPDATED
+            grid.addRow(1, lblDept, departmentBox); // UPDATED
+            grid.addRow(2, lblPatient, patientIdField); // UPDATED
+            grid.addRow(3, lblDate, dateField); // UPDATED
+            grid.addRow(4, lblTime, startTimeField); // UPDATED
+            grid.addRow(5, lblDuration, durationLabel); // UPDATED
+            grid.addRow(6, lblNotes, notesField); // UPDATED
             dialog.getDialogPane().setContent(grid);
 
             Optional<ButtonType> choice = dialog.showAndWait(); 
@@ -544,20 +611,30 @@ public class AppointmentsWindow extends VBox {
     }
 
     public void refreshSchedule() {
+        String previousSelection = selectedAppointmentId;
         scheduleBody.getChildren().clear();
         clearSelection();
 
         try {
             List<Doctor> doctors = context.docService.getAllDr();
             if (doctors.isEmpty()) {
-                scheduleBody.getChildren().add(new Label("No doctors found."));
+                Label noDocs = new Label("No doctors found."); 
+                noDocs.setStyle("-fx-text-fill: #000000;"); 
+                scheduleBody.getChildren().add(noDocs); 
                 return;
             }
-
             List<Appointment> allAppointments = context.appointmentService.findAll();
             LocalDate start = currentRangeStart();
             LocalDate end = currentRangeEnd();
-
+            
+            if (previousSelection != null) { // NEW
+                for (Appointment appt : allAppointments) {
+                    if (previousSelection.equals(appt.getAppointmentId())) {
+                        applySelectionState(appt);
+                        break;
+                    }
+                }
+            }
             HBox columns = new HBox(12);
             for (Doctor doc : doctors) {
                 VBox col = new VBox(8);
@@ -567,9 +644,11 @@ public class AppointmentsWindow extends VBox {
 
                 Label docName = new Label(doc.getName());
                 docName.setFont(Font.font("System", FontWeight.BOLD, 14));
+                docName.setTextFill(Color.BLACK);
                 docName.setStyle("-fx-text-fill: #000000;");
                 
                 Label docMeta = new Label(doc.getSpecialty() + " • " + doc.getStartTime() + "–" + doc.getEndTime());
+                docMeta.setTextFill(Color.BLACK); // NEW
                 docMeta.setStyle("-fx-text-fill: #000000;");
                 
                 col.getChildren().addAll(docName, docMeta);
@@ -622,6 +701,7 @@ public class AppointmentsWindow extends VBox {
     private VBox buildAppointmentCard(Appointment appt) {
         VBox card = new VBox(4);
         card.setPadding(new Insets(10));
+        card.setPickOnBounds(true); 
         card.setStyle(cardStyle(appt.getAppointmentId().equals(selectedAppointmentId), appt.getStatus()));
 
         String timeText = formatAppointmentSlot(appt);
@@ -655,21 +735,25 @@ public class AppointmentsWindow extends VBox {
                "-fx-cursor: hand;";
     }
 
-    private void selectAppointment(Appointment appt) {
+    private void applySelectionState(Appointment appt) { // NEW
         selectedAppointmentId = appt.getAppointmentId();
         selectedSlotLabel.setText(
-                formatAppointmentSlot(appt) + //UPDATED
+                formatAppointmentSlot(appt) +
                 "  |  Patient " + appt.getPatientId() +
                 "  |  " + appt.getStatus()
         );
+        selectedSlotLabel.setStyle("-fx-text-fill: #000000;");
         boolean isBooked = appt.getStatus() == AppointmentStatus.BOOKED;
         boolean isCancelled = appt.getStatus() == AppointmentStatus.CANCELLED;
         checkInBtn.setDisable(!isBooked);
         rescheduleBtn.setDisable(isCancelled);
         cancelBtn.setDisable(isCancelled);
-        refreshSchedule();
     }
 
+    private void selectAppointment(Appointment appt) {
+        applySelectionState(appt); 
+        refreshSchedule();
+    }
     private void clearSelection() {//nothing selected
         selectedAppointmentId = null;
         selectedSlotLabel.setText("Select a slot to view, reschedule, cancel, or check in.");
