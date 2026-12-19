@@ -7,7 +7,7 @@ import javafx.scene.Scene;
 import javafx.stage.Stage;
 
 public class Main extends Application {
-/*
+
     @Override
     public void start(Stage stage) throws Exception {
         AppContext context = new AppContext();
@@ -17,7 +17,7 @@ public class Main extends Application {
     public static void main(String[] args) {
         launch(args);
     }
-    */
+
     
 //    for dr/dep window
     
@@ -65,12 +65,12 @@ public class Main extends Application {
 //        launch(args);
 //    }
 //}
-        @Override
-    public void start(Stage primaryStage) throws Exception {
-        AppContext context = new AppContext();
-        UserAccess adminAccess = context.authService.login("admin", "admin123");
-        primaryStage.setTitle("Dashboard Test");
-        primaryStage.setScene(new Scene(new Dashboard(context, adminAccess), 1050, 650));
-        primaryStage.show();
-    }
+//        @Override
+//    public void start(Stage primaryStage) throws Exception {
+//        AppContext context = new AppContext();
+//        UserAccess adminAccess = context.authService.login("admin", "admin123");
+//        primaryStage.setTitle("Dashboard Test");
+//        primaryStage.setScene(new Scene(new Dashboard(context, adminAccess), 1050, 650));
+//        primaryStage.show();
+//    }
 }

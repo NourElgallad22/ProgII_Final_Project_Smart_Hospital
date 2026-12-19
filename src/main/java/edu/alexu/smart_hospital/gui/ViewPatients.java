@@ -26,40 +26,33 @@ public class ViewPatients extends VBox {
         this.context = context;
         this.userAccess = userAccess;
         
-        setPadding(new Insets(25));
+        UITheme.apply(this);
+        setPadding(new Insets(24));
         setSpacing(18);
-        setStyle("-fx-background-color: #F8FAFC"); //CSS colouring
         
-        HBox header = new HBox(15);
-        header.setAlignment(Pos.CENTER_LEFT);
-        
-        VBox titleBox = new VBox(4);
-        Label title = new Label("Patient Directory");
-        title.setFont(Font.font("System",FontWeight.BOLD,22));
-        title.setTextFill(Color.BLACK);
-        
-        Label subtitle = new Label("Search, Register & Update Hospital Patient Records");
-        subtitle.setTextFill(Color.BLACK);
-        
-        titleBox.getChildren().addAll(title,subtitle);
-        
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        
-        Button add = new Button("+ Add Patient");
-        add.setStyle("-fx-background-color: #0F4C5C; -fx-text-fill: white; -fx-font-weight: bold; -fx-background-radius: 6; -fx-cursor: hand;");
+        Button add = UITheme.primaryButton("+ Add Patient");
         add.setOnAction(e -> showPatientDialog(null));
         
-        header.getChildren().addAll(titleBox,spacer,add);
+        HBox banner = UITheme.buildHeader(
+                "Patient Directory",
+                "Search, egister & update hospital patient records",
+                add
+        );
         
         search.setPromptText("Search by Patient ID, Name or Phone Number");
         search.setPrefHeight(38);
         search.setMaxWidth(420);
+        search.setStyle("-fx-background-color: white; -fx-border-color: #b9ccbd; -fx-border-radius: 3; -fx-background-radius: 3;");
         search.textProperty().addListener((obs,oldVal,newVal) -> refreshTable(newVal));
         
         setupTable();
+        UITheme.styleTable(table);
+        VBox tableCard = new VBox(table);
+        tableCard.getStyleClass().add("panel");
         VBox.setVgrow(table, Priority.ALWAYS);
-        getChildren().addAll(header,search,table);
+        VBox.setVgrow(tableCard, Priority.ALWAYS);
+        
+        getChildren().addAll(banner,search,tableCard);
         refreshTable("");
     }
     
@@ -92,9 +85,8 @@ public class ViewPatients extends VBox {
         
         TableColumn<Patient,Void> action = new TableColumn<>("Actions");
         action.setCellFactory(col -> new TableCell<>() {
-            private final Button edit = new Button("Edit");
+            private final Button edit = UITheme.secondaryButton("Edit");
             {
-                edit.setStyle("-fx-background-color: #E2E8F0; -fx-text-fill: #0F172A; -fx-font-weight: bold; -fx-cursor: hand;");
                 edit.setOnAction(e -> {
                     Patient p = getTableView().getItems().get(getIndex());
                     showPatientDialog(p);

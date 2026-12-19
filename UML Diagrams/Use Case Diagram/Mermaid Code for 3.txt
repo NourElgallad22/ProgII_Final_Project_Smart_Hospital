@@ -1,0 +1,26 @@
+usecase-beta
+    actor Admin("Admin")
+    actor Rec("Receptionist")
+
+    systemBoundary "Department & Doctor Management"
+        Search("Search & View\nPatient Directory")
+        RegPatient("Register New Patient")
+        Update("Update Patient Record")
+        Validate("Validate Phone & DOB")
+        Auth("Verify Admin or\nReceptionist Access")
+    end
+
+    Admin --> Search
+    Admin --> RegPatient
+    Admin --> Update
+    
+    Rec --> Search
+    Rec --> RegPatient
+    Rec --> Update
+
+    RegPatient ..> : include Auth
+    RegPatient ..> : include Validate
+    Update ..> : include Auth
+    Update ..> : include Validate
+
+   

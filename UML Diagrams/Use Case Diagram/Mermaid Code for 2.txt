@@ -1,0 +1,26 @@
+usecase-beta
+    actor Admin("Admin")
+
+    systemBoundary "Department & Doctor Management"
+        ViewDep("View All Departments")
+        AddDep("Add New Department")
+        ViewDoc("View Doctors & Schedules")
+        AddDoc("Add New Doctor")
+        UpdateDoc("Update Doctor Profile &\nWorking Hours")
+        ToggleDoc("Activate / Deactivate Doctor")
+        Auth("Verify Admin Authorization")
+    end
+
+    Admin --> ViewDep
+    Admin --> AddDep
+    Admin --> ViewDoc
+    Admin --> AddDoc
+    Admin --> UpdateDoc
+    Admin --> ToggleDoc
+
+    AddDep ..> : include Auth
+    AddDoc ..> : include Auth
+    UpdateDoc ..> : include Auth
+    ToggleDoc ..> : include Auth
+
+   

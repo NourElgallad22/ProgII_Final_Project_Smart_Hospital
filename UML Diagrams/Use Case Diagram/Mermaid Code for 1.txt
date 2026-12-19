@@ -1,0 +1,19 @@
+usecase-beta
+    actor Staff("Staff User\n(Admin, Doctor,\nReceptionist,\nPharmacist,\nAccountant)")
+    actor Admin("Admin")
+
+    Admin --|> Staff 
+
+    systemBoundary "Authentication & Staff Management"
+        Login("Login to System")
+        Validate("Validate Credentials &\nActive Status")
+        Role("Assign Role Permissions")
+        RegStaff("Register New Staff Account")
+        AuthAdmin("Verify Admin Authorization")
+    end
+
+    Staff --> Login 
+    Login ..> : include Validate
+    Login ..> : include Role
+    Admin --> RegStaff
+    RegStaff ..> : include AuthAdmin

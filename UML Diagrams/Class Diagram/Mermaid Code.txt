@@ -1,0 +1,315 @@
+classDiagram
+    namespace Departments{ 
+        class Department{
+            <<abstract>>
+            -String id
+            -String name
+            +getDefaultConsultationFees() * double
+        }
+        class Cardiology{
+            +getDefaultConsultationFees() double
+        }
+        class GeneralDep{
+            +getDefaultConsultationFees() double
+        }
+    }
+    
+    namespace exception{ 
+        class HospitalException{
+        }
+        class EntityNotFound{
+        }
+        class StorageException{
+        }
+        class ValidationException{
+        }
+        class UnauthorizedAccess{
+        }
+    }
+    
+    namespace gui{ 
+        class LoginView{
+            -final Stage stage
+            -final AppContext context
+            +show() void
+        }
+        class AppContext{
+            +final Repository~Users,String~ userRepo
+            +final Repository~Doctor,String~ docRepo
+            +final Repository~Patient,String~ patientRepo
+            +final Repository~Department,String~ deptRepo
+            
+            +final Authorization authService
+            +final PatientService patientService
+            +final DocService docService
+            +final DepService deptService
+        }
+        class ViewPatients{
+            -final AppContext context
+            -final UserAccess userAccess
+            -final TableView~Patient~ table
+            -final ObservableList~Patient~ patientData
+            -final TextField search
+            -setupTable() void
+            -refreshTable(String key) void
+            -showPatientDialog(Patient existing) void
+            -showAlert(AlertType type, String title, String message) void
+        }
+        class DrDepView{
+            -final AppContext context
+            -final UserAccess userAccess
+            -final TableView~Doctor~ docTable
+            -final ObservableList~Doctor~ patientData
+            -final FlowPane deptChipPane
+            -setupDrTable() void
+            -refreshAll() void
+            -showAddDepDialog() void
+            -showDrDialog(Doctor existing) void
+            -showAlert(AlertType type, String title, String message) void
+        }
+    }
+    
+    namespace main{ 
+        class Main{
+            +start(Stage stage) void
+            +static main(String[] args) void
+        }
+    }
+    
+    namespace pattern{ 
+        class UserAccess{
+            <<interface>>
+            +getUser() * Users
+            +checkCanManageDoc() * void
+            +checkCanManagePatients() * void 
+            +checkCanManageAppointments() * void  
+            +checkCanConsult() * void
+            +checkCanDispense() * void 
+            +checkCanManageBilling() * void  
+        }
+        class BaseUserAccess{
+            #final Users user
+            +getUser() Users
+            +checkCanManageDoc() void
+            +checkCanManagePatients() void 
+            +checkCanManageAppointments() void  
+            +checkCanConsult() void
+            +checkCanDispense() void 
+            +checkCanManageBilling() void  
+        }
+        class RolePermissionDecorator{
+            #final UserAccess userAccess
+            +getUser() Users
+            +checkCanManageDoc() void
+            +checkCanManagePatients() void 
+            +checkCanManageAppointments() void  
+            +checkCanConsult() void
+            +checkCanDispense() void 
+            +checkCanManageBilling() void  
+        }
+        class UserFactory{
+            +static createPatient(String id, String name, String phone, String address, LocalDate DOB, String emergencyContact) Patient
+            +static createStaffUser(Roles role, String id, String name, String username, String password) Users
+            +static createDoctor(String id, String name, String phone, String username, String password, Department department, String specialty, double consultationFee, int duration, LocalTime start, LocalTime end) Doctor
+        }
+        class DepFactory{
+            +static createDep(String id, String name) Department
+        }
+    }
+
+    namespace repository{ 
+        class Repository~T,ID~{
+            <<interface>>
+            +save(T entity) * void
+            +findByID(ID id) * Optional~T~
+            +findAll() * List~T~
+            +delete(ID id) * void
+        }
+        class FileRepo~T,ID~{
+            -final Path filePath
+            -final Function~T,ID~ idExtractor
+            -final ReentrantReadWriteLock lock
+            -initStorage() void
+            +save(T entity) void
+            +findByID(ID id)  Optional~T~
+            +findAll() List~T~
+            +delete(ID id) void
+            -readFromFile() List~T~
+            -writeToFile(List ~T~ items) void
+        }
+    }
+    
+    namespace roles{ 
+        class Users{
+            <<abstract>>
+            -String id
+            -String name
+            -String phone
+            -String username
+            -String password
+            -Roles role
+            +canLogin() * boolean
+        }
+        class Roles{
+            <<enumeration>> 
+            ADMIN
+            RECEPTIONIST
+            DOCTOR
+            PHARMACIST
+            ACCOUNTANT
+            PATIENT
+        }
+        class Admin{
+            +canLogin() boolean
+        }
+        class Receptionist{
+            +canLogin() boolean
+        }
+        class Doctor{
+            -Department department
+            -String specialty 
+            -double consultationFee
+            -int appointmentDuration
+            -LocalTime startTime
+            -LocalTime endTime
+            -boolean active
+            +canLogin() boolean
+        }
+        class Pharmacist{
+            +canLogin() boolean
+        }
+        class Accountant{
+            +canLogin() boolean
+        }
+        class Patient{
+            -String address
+            -LocalDate DOB
+            -String emergencyContact
+            +canLogin() boolean
+        }
+    }
+
+    namespace service{
+        class Authorization{
+            -final Repository~Users,String~ userRepo
+            -setDefaultAdmin() void
+            +login(String username, String password) UserAccess
+            +registerStaff(UserAccess user, Roles role, String name, String phone, String username, String password) Users
+            +getAllUsers() List~Users~
+        }
+        class DepService{
+            -final Repository~Department,String~ deptRepo
+            -seeDefaultDep() void
+            +addDep(UserAccess user, String name) Department
+            +getDepByID(String id) Department
+            +getAllDep() List~Department~
+        }
+        class DocService{
+            -final Repository~Doctor,String~ docRepo
+            -final Repository~Users,String~ userRepo
+            +setDrStatus(UserAccess user, String id, boolean active) void
+            +addDoc(UserAccess user, String name, String phone, String username, String password, Department dept, String specialty, double fee, int duration, LocalTime start, LocalTime end) Doctor
+            +isWithinWorkingHrs(String id, LocalTime time) boolean
+            +getAllDoc() List~Doctor~
+            +updateDoc(UserAccess user, String name, String phone, Department dept, String specialty, double fee, int duration, LocalTime start, LocalTime end) Doctor
+        }
+        class PatientService{
+            -final Repository~Patient,String~ patientRepo
+            +register(UserAccess user, String name, String phone, String address, LocalDate DOB, String emergencyContact) Patient
+            +search(String key) List~Patient~
+            +getPatientByID(String id) Patient
+            +updatePatient(UserAccess user, String id, String name, String phone, String address, LocalDate DOB, String emergencyContact) Patient
+        }
+    }
+
+    %% Inheritance & Realization
+    Department <|-- Cardiology
+    Department <|-- GeneralDep
+    Exception <|-- HospitalException
+    HospitalException <|-- EntityNotFound
+    HospitalException <|-- StorageException
+    HospitalException <|-- ValidationException
+    HospitalException <|-- UnauthorizedAccess
+    Users <|-- Accountant
+    Users <|-- Admin
+    Users <|-- Doctor
+    Users <|-- Patient
+    Users <|-- Pharmacist
+    Users <|-- Receptionist
+    Application <|-- Main
+    VBox <|-- DrDepView
+    VBox <|-- ViewPatients
+
+    Repository <|.. FileRepo
+    UserAccess <|.. BaseUserAccess
+    UserAccess <|.. RolePermissionDecorator
+
+    %% Composition
+    AppContext "1" *-- "4" FileRepo : creates & owns
+    AppContext "1" *-- "1" Authorization : creates
+    AppContext "1" *-- "1" PatientService : creates
+    AppContext "1" *-- "1" DocService : creates
+    AppContext "1" *-- "1" DepService : creates
+    Main ..> AppContext : instantiates
+    Main ..> LoginView : launches
+
+    %% Aggregation 
+    LoginView "1" o-- "1" AppContext : uses
+    DrDepView "1" o-- "1" AppContext : uses
+    ViewPatients "1" o-- "1" AppContext : uses
+    DrDepView "1" o-- "1" UserAccess : checks permissions 
+    ViewPatients "1" o-- "1" UserAccess : checks permissions 
+    BaseUserAccess "1" o-- "1" Users : wraps
+    RolePermissionDecorator "1" o-- "1" UserAccess : decorates
+    Authorization "1" o-- "1" Repository : userRepo
+    DepService "1" o-- "1" Repository : deptRepo
+    DocService "1" o-- "2" Repository : docRepo, userRepo
+    PatientService "1" o-- "1" Repository : patientRepo
+
+    %% Associations
+    Users --> Roles : has role
+    Doctor "0..*" --> "1" Department : assigned to
+
+    %% Dependency
+    DepFactory ..> Department : creates
+    DepFactory ..> Cardiology : instantiates
+    DepFactory ..> GeneralDep : instantiates
+    UserFactory ..> Users : creates
+    UserFactory ..> Admin : instantiates
+    UserFactory ..> Receptionist : instantiates
+    UserFactory ..> Pharmacist : instantiates
+    UserFactory ..> Accountant : instantiates
+    UserFactory ..> Doctor : instantiates
+    UserFactory ..> Patient : instantiates
+    Authorization ..> UserFactory : uses
+    Authorization ..> BaseUserAccess : instantiates
+    Authorization ..> RolePermissionDecorator : instantiates
+    DepService ..> DepFactory : uses
+    DocService ..> UserFactory : uses
+    PatientService ..> UserFactory : uses
+
+    %% Throws Exception Dependency
+    UserAccess ..> UnauthorizedAccess : throws
+    BaseUserAccess ..> UnauthorizedAccess : throws
+    RolePermissionDecorator ..> UnauthorizedAccess : throws
+    DepFactory ..> ValidationException : throws
+    UserFactory ..> ValidationException : throws
+    FileRepo ..> StorageException : throws
+    Authorization ..> ValidationException : throws
+    Authorization ..> StorageException : throws
+    DepService ..> ValidationException : throws
+    DepService ..> EntityNotFound : throws
+    DepService ..> StorageException : throws
+    DocService ..> ValidationException :throws
+    DocService ..> EntityNotFound : throws 
+    DocService ..> StorageException : throws
+    PatientService ..> ValidationException : throws
+    PatientService ..> EntityNotFound : throws
+    PatientService ..> StorageException : throws
+ 
+
+
+
+
+
+

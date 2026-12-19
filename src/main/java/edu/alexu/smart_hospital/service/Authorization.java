@@ -32,10 +32,21 @@ public class Authorization {
         }
         for (Users user : userRepo.findAll()) {
             if (user.canLogin() && username.equals(user.getUsername()) && password.equals(user.getPassword())) {
-                return new RolePermissionDecorator(new BaseUserAccess(user));
+                return wrapWithRoleDecorator(new BaseUserAccess(user));
             }
         }
         throw new ValidationException("Invalid Username or password, or account is inactive.");
+    }
+    
+    private UserAccess wrapWithRoleDecorator(UserAccess base) {
+        switch(base.getUser().getRole()) {
+            case ADMIN: return new AdminAccessDeco(base);
+            case RECEPTIONIST: return new RecepAccessDeco(base);
+            case DOCTOR: return new DocAccessDeco(base);
+            case PHARMACIST: return new PharmAccessDeco(base);
+            case ACCOUNTANT: return new AccAccessDeco(base);
+            default: return base;
+        }
     }
 
     public Users registerStaff(UserAccess user, Roles role, String name, String phone, String username, String password) throws HospitalException {
