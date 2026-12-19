@@ -273,7 +273,7 @@ public class AppointmentsWindow extends VBox {
                 return; 
             } 
 
-            context.appointmentService.cancelAppointment(appt.getAppointmentId()); 
+            context.checkInFacade.cancelAppointment(appt.getAppointmentId()); 
             refreshSchedule(); 
             showInfo("Cancelled", "Appointment cancelled successfully."); 
         } catch (ValidationException | StorageException | IllegalArgumentException | IllegalStateException ex) { 
