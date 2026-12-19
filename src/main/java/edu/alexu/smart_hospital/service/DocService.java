@@ -7,6 +7,7 @@ import edu.alexu.smart_hospital.repository.Repository;
 import edu.alexu.smart_hospital.roles.Doctor;
 import edu.alexu.smart_hospital.roles.Users;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 
 public class DocService {
@@ -65,7 +66,7 @@ public class DocService {
     }
 
     public List<Doctor> getAllDr() throws StorageException {
-        return docRepo.findAll();
+        return new ArrayList<>(docRepo.findAll());
     }
     
     public Doctor updateDoc(UserAccess user, String id, String name, String phone, Department dept, String specialty, double fee, int duration, LocalTime start, LocalTime end) throws HospitalException {
