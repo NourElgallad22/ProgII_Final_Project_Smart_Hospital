@@ -4,11 +4,9 @@
  */
 package edu.alexu.smart_hospital.billing;
 
-/**
- *
- * @author layla-bahey
- */
-public class PriceCatalogEntry {
+import java.io.Serializable;
+
+public class PriceCatalogEntry implements Serializable{
 
     private final String id;       // e.g. SV-101
     private String name;           // e.g. ECG

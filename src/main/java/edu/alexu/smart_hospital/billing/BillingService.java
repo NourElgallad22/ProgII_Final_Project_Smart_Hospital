@@ -7,17 +7,72 @@ package edu.alexu.smart_hospital.billing;
 import edu.alexu.smart_hospital.exception.*;
 import edu.alexu.smart_hospital.pattern.UserAccess;
 import edu.alexu.smart_hospital.repository.Repository;
+import edu.alexu.smart_hospital.roles.Patient; 
+import java.time.LocalDate; 
+import java.util.List;
 
 public class BillingService {
-
+    //single entry point for every billing operation
+    //invoice, payment... never has anything to do with the gui... this one handles this
+    //permission check → validate input → load invoice → apply the business rule → save → handle failure
     private final Repository<Invoice, String> invoiceRepo;
+    private final Repository<Patient, String> patientRepo;
 
-    public BillingService(Repository<Invoice, String> invoiceRepo) {
+    public BillingService(Repository<Invoice, String> invoiceRepo,
+                          Repository<Patient, String> patientRepo) {
         this.invoiceRepo = invoiceRepo;
+        this.patientRepo = patientRepo;
     }
 
+    public List<Invoice> getAllInvoices() throws HospitalException {
+    return invoiceRepo.findAll();
+}
+
+    public Invoice createInvoice(UserAccess user, String patientId, String consultationId,
+                                 String doctorName, double fee) throws HospitalException {
+        user.checkCanManageBilling();
+        if (patientId == null || patientId.isBlank())
+            throw new ValidationException("Patient ID is required.");
+        if (doctorName == null || doctorName.isBlank())
+            throw new ValidationException("Doctor name is required.");
+        if (fee < 0)
+            throw new ValidationException("Consultation fee cannot be negative.");
+        patientRepo.findByID(patientId.trim())
+                .orElseThrow(() -> new EntityNotFound("Patient " + patientId + " not found."));
+
+        String id = String.format("INV-%d-%04d", LocalDate.now().getYear(), invoiceRepo.findAll().size() + 1);
+        Invoice inv = new Invoice(id, patientId.trim(), consultationId, doctorName.trim());
+        inv.addItem(new ConsultationItem(doctorName.trim(), fee));
+        invoiceRepo.save(inv);
+        return inv;
+    }
+
+    public void addService(UserAccess user, String invoiceId, PriceCatalogEntry entry) throws HospitalException {
+        user.checkCanManageBilling();
+        Invoice inv = invoiceRepo.findByID(invoiceId)
+                .orElseThrow(() -> new EntityNotFound("Invoice " + invoiceId + " not found."));
+        if (!inv.addItem(new MedicalServiceItem(entry)))
+            throw new ValidationException("Invoice is already paid and closed.");
+        invoiceRepo.save(inv);
+    }
+
+    public void applyDiscount(UserAccess user, String invoiceId, String type) throws HospitalException {
+        user.checkCanManageBilling();
+        Invoice inv = invoiceRepo.findByID(invoiceId)
+                .orElseThrow(() -> new EntityNotFound("Invoice " + invoiceId + " not found."));
+        DiscountStrategy chosen;
+        switch (type) {
+            case "SENIOR":    chosen = new SeniorDiscount();    break;   // age check: see notes
+            case "EMERGENCY": chosen = new EmergencyDiscount(); break;
+            default:          chosen = new NoDiscount();
+        }
+        if (!inv.setDiscount(chosen))
+            throw new ValidationException("Discount would make the total lower than the amount already paid.");
+        invoiceRepo.save(inv);
+    }
+    
     public Payment recordPayment(UserAccess user, String invoiceId, String paymentId,
-                                 double amount, PaymentMethod method) throws HospitalException {
+                             double amount, PaymentMethod method) throws HospitalException {
         user.checkCanManageBilling();
         if (method == null) {
             throw new ValidationException("Payment method must be selected.");
@@ -45,5 +100,5 @@ public class BillingService {
             throw e;
         }
         return payment;
-    }
+}
 }

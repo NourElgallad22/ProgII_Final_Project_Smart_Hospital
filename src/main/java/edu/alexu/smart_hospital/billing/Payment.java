@@ -6,8 +6,9 @@ package edu.alexu.smart_hospital.billing;
 
 import java.time.LocalDateTime;
 
+import java.io.Serializable;
 
-public class Payment {
+public class Payment implements Serializable{
     private final String id;              // generated when the payment dialog opens
     private final double amount;
     private final PaymentMethod method;

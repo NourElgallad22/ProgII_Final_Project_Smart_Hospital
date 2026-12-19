@@ -4,9 +4,10 @@
  */
 package edu.alexu.smart_hospital.billing;
 
+import java.io.Serializable;
 import edu.alexu.smart_hospital.exception.*;
 
-public abstract class InvoiceItem {
+public abstract class InvoiceItem implements Serializable {
     private final String description;
     private final int quantity;
     private final double unitPrice;

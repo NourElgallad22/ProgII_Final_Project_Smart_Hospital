@@ -5,11 +5,12 @@
 package edu.alexu.smart_hospital.billing;
 
 
+import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.*;
 
 
-public class Invoice {
+public class Invoice implements Serializable {
     
     //allowance when doing range
     private static final double EPS = 0.005;

@@ -4,11 +4,9 @@
  */
 package edu.alexu.smart_hospital.billing;
 
-/**
- *
- * @author layla-bahey
- */
-public interface DiscountStrategy {
+
+import java.io.Serializable;
+public interface DiscountStrategy extends Serializable {
 
     double calculate(Invoice invoice);
 
