@@ -85,13 +85,13 @@ public class AppointmentsWindow extends VBox {
         
         this.scheduleBody = new VBox(8);
         this.DateRangeLabel.setFont(Font.font("System", 12));
-        this.DateRangeLabel.setTextFill(Color.web("#64748B"));
+        this.DateRangeLabel.setTextFill(Color.BLACK);
 
         this.Status.setFont(Font.font("System", FontWeight.BOLD, 12));
         this.Status.setStyle("-fx-background-color: #E0F2FE; -fx-text-fill: #0369A1; -fx-padding: 6 14; -fx-background-radius: 999;"); 
 
         this.selectedSlotLabel.setFont(Font.font("System", 13));
-        this.selectedSlotLabel.setTextFill(Color.web("#475569"));
+        this.selectedSlotLabel.setTextFill(Color.BLACK);
 
         this.dayBtn.setToggleGroup(this.modeGroup);
         this.weekBtn.setToggleGroup(this.modeGroup);
@@ -140,7 +140,7 @@ public class AppointmentsWindow extends VBox {
         VBox titleBox = new VBox(2);
         Label title = new Label("Appointments");
         title.setFont(Font.font("System", FontWeight.BOLD, 24));
-        title.setTextFill(Color.web("#0F172A"));
+        title.setTextFill(Color.BLACK);
 
         Label subtitle = new Label("Hospital operations  •  Doctor schedules & check-in");
         subtitle.setTextFill(Color.web("#64748B"));
@@ -164,7 +164,7 @@ public class AppointmentsWindow extends VBox {
         Label heading = new Label("Doctor Schedule");
         heading.setFont(Font.font("System", FontWeight.BOLD, 17));
         heading.setTextFill(Color.web("#0F172A"));
-        DateRangeLabel.setTextFill(Color.web("#64748B"));
+        DateRangeLabel.setTextFill(Color.BLACK);
         headingBox.getChildren().addAll(heading, DateRangeLabel);
 
         Region headerSpacer = new Region();
@@ -189,7 +189,7 @@ public class AppointmentsWindow extends VBox {
     }
 
     private HBox buildActionBar() {
-        selectedSlotLabel.setTextFill(Color.web("#475569"));
+        selectedSlotLabel.setTextFill(Color.BLACK);
         checkInBtn.setDisable(true);
         rescheduleBtn.setDisable(true);
         cancelBtn.setDisable(true);
@@ -397,6 +397,21 @@ public class AppointmentsWindow extends VBox {
 
             ComboBox<Doctor> doctorBox = new ComboBox<>(); 
             doctorBox.getItems().addAll(doctors); 
+            doctorBox.setConverter(new StringConverter<Doctor>() {
+    @Override
+    public String toString(Doctor d) {
+        if (d == null) {
+            return "";
+        }
+        String deptName = d.getDepartment() != null ? " - " + d.getDepartment().getName() : "";
+        return d.getName() + " (" + d.getId() + ")" + deptName;
+    }
+
+    @Override
+    public Doctor fromString(String s) {
+        return null;
+    }
+});
             doctorBox.getSelectionModel().selectFirst(); //NEW
             
             ComboBox<Department> departmentBox = new ComboBox<>(); 
@@ -428,7 +443,7 @@ public class AppointmentsWindow extends VBox {
             startTimeField.setPromptText("HH:mm");
             
             Label durationLabel = new Label(DEFAULT_DURATION_MINS + " mins (fixed)"); //NEW
-            durationLabel.setTextFill(Color.web("#475569")); //NEW
+            durationLabel.setTextFill(Color.BLACK); //NEW
 
             TextField notesField = new TextField();
             notesField.setPromptText("Optional notes"); 
@@ -552,11 +567,11 @@ public class AppointmentsWindow extends VBox {
 
                 Label docName = new Label(doc.getName());
                 docName.setFont(Font.font("System", FontWeight.BOLD, 14));
-                docName.setTextFill(Color.web("#0F172A"));
-
+                docName.setStyle("-fx-text-fill: #000000;");
+                
                 Label docMeta = new Label(doc.getSpecialty() + " • " + doc.getStartTime() + "–" + doc.getEndTime());
-                docMeta.setTextFill(Color.web("#64748B"));
-
+                docMeta.setStyle("-fx-text-fill: #000000;");
+                
                 col.getChildren().addAll(docName, docMeta);
 
                 List<Appointment> docSlots = new ArrayList<>();
@@ -575,7 +590,7 @@ public class AppointmentsWindow extends VBox {
 
                 if (docSlots.isEmpty()) {
                     Label empty = new Label("No appointments in range.");
-                    empty.setTextFill(Color.web("#94A3B8"));
+                    empty.setStyle("-fx-text-fill: #000000;");
                     col.getChildren().add(empty);
                 } else {
                     for (Appointment appt : docSlots) {
@@ -612,11 +627,13 @@ public class AppointmentsWindow extends VBox {
         String timeText = formatAppointmentSlot(appt);
         Label timeLbl = new Label(timeText + "  •  " + appt.getStatus());
         timeLbl.setFont(Font.font("System", FontWeight.BOLD, 12));
-        timeLbl.setTextFill(Color.web("#0F172A"));
+        timeLbl.setTextFill(Color.BLACK);
 
         Label patientLbl = new Label("Patient: " + appt.getPatientId());
-        patientLbl.setTextFill(Color.web("#475569"));
-
+        patientLbl.setTextFill(Color.BLACK);
+        //color
+        timeLbl.setStyle("-fx-text-fill: #000000;");
+        patientLbl.setStyle("-fx-text-fill: #000000;");
         card.getChildren().addAll(timeLbl, patientLbl);
         card.setOnMouseClicked(e -> selectAppointment(appt));
         return card;
