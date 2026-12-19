@@ -54,7 +54,7 @@ public class Dashboard extends BorderPane {
         navigate("Overview");
     }
 
-    // ---------- navigation ----------
+    // navigation 
 
     private void navigate(String key) {
         Node view;
@@ -77,7 +77,7 @@ public class Dashboard extends BorderPane {
         return p;
     }
 
-    // ---------- overview page ----------
+    // overview page
 
     private Node buildOverview() {
         Label title = new Label("Dashboard");
