@@ -56,24 +56,24 @@ public class PharmacyService {
     
     public List<Prescription> getPendingPrescriptions() throws StorageException{
         List<Prescription> result=new ArrayList<>();
-        for(Prescription mx:prescriptionRepo.findAll()){
-            if(mx.getStatus()==PrescriptionStatus.PENDING||mx.getStatus()==PrescriptionStatus.PARTIALLY_DISPENSED)
-                result.add(mx);
+        for(Prescription rx:prescriptionRepo.findAll()){
+            if(rx.getStatus()==PrescriptionStatus.PENDING||rx.getStatus()==PrescriptionStatus.PARTIALLY_DISPENSED)
+                result.add(rx);
         }
         return result;
     }
     public synchronized Prescription dispenseItem(UserAccess user,String prescriptionId,String medicationId,int qtyToDispense) throws HospitalException{
         user.checkCanDispense();
-        Optional<Prescription> foundMx=prescriptionRepo.findByID(prescriptionId);
-        if(foundMx.isEmpty()){
+        Optional<Prescription> foundRx=prescriptionRepo.findByID(prescriptionId);
+        if(foundRx.isEmpty()){
             throw new EntityNotFound("Prescription with ID: "+prescriptionId+" not found.");
         }
-        Prescription mx=foundMx.get();
-        if(mx.getStatus()==PrescriptionStatus.DISPENSED||mx.getStatus()==PrescriptionStatus.REJECTED) {
-            throw new ValidationException("Prescription is already "+mx.getStatus()+".");
+        Prescription rx=foundRx.get();
+        if(rx.getStatus()==PrescriptionStatus.DISPENSED||rx.getStatus()==PrescriptionStatus.REJECTED) {
+            throw new ValidationException("Prescription is already "+rx.getStatus()+".");
         }
         PrescriptionItem targetItem=null;
-        for(PrescriptionItem item:mx.getItems()){
+        for(PrescriptionItem item:rx.getItems()){
             if(item.getMedicationId().equals(medicationId)){
                 targetItem=item;
                 break;
@@ -84,20 +84,20 @@ public class PharmacyService {
         Medication med=getMedicationById(medicationId);
         med.dispenseStock(qtyToDispense);
         targetItem.recordDispensed(qtyToDispense);
-        mx.updateStatusAfterDispensing();
+        rx.updateStatusAfterDispensing();
         medicationRepo.save(med);
-        prescriptionRepo.save(mx);
-        return mx;
+        prescriptionRepo.save(rx);
+        return rx;
     }
     public Prescription rejectPrescription(UserAccess user,String prescriptionId, String reason) throws HospitalException{
         user.checkCanDispense();
-        Optional<Prescription> foundMx=prescriptionRepo.findByID(prescriptionId);
-        if(foundMx.isEmpty())
+        Optional<Prescription> foundRx=prescriptionRepo.findByID(prescriptionId);
+        if(foundRx.isEmpty())
             throw new EntityNotFound("Prescription with ID: "+prescriptionId+" not found.");
-        Prescription mx=foundMx.get();
-        mx.reject(reason);
-        prescriptionRepo.save(mx);
-        return mx;
+        Prescription rx=foundRx.get();
+        rx.reject(reason);
+        prescriptionRepo.save(rx);
+        return rx;
         
     }
     

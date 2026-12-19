@@ -54,8 +54,8 @@ public class ConsultationView extends BorderPane {
     private final TextField durationField=new TextField();
     private final TextField instructionsField=new TextField();
     private final TextField qtyField=new TextField();
-    private final ObservableList<PrescriptionItem> draftMxItems=FXCollections.observableArrayList();
-    private final ListView<String> mxPreviewList=new ListView<>();
+    private final ObservableList<PrescriptionItem> draftRxItems=FXCollections.observableArrayList();
+    private final ListView<String> rxPreviewList=new ListView<>();
     
     public ConsultationView(AppContext context,UserAccess currentUser) {
         this.context=context;
@@ -151,28 +151,28 @@ public class ConsultationView extends BorderPane {
         VBox diagnosisTabContent=new VBox(10,new Label("Diagnosis"),diagnosisField,new Label ("Clinical Notes"),notesArea,saveDetailsBtn,new Separator(),new Label("Requested Tests"),testBox,testsList);
         diagnosisTabContent.setPadding(new Insets(16));
         //prescription
-        GridPane mxGrid=new GridPane();
-        mxGrid.setHgap(10);
-        mxGrid.setVgap(8);
+        GridPane rxGrid=new GridPane();
+        rxGrid.setHgap(10);
+        rxGrid.setVgap(8);
         medSelector.setPromptText("Select medication...");
         dosageField.setPromptText("eg. 500mg");
         freqField.setPromptText("eg. Twice daily");
         durationField.setPromptText("eg. 5 days");
         instructionsField.setPromptText("eg. On an empty stomach");
         qtyField.setPromptText("eg. 10");
-        mxGrid.addRow(0, new Label("Medication:"),medSelector,new Label("Dosage:"),dosageField);
-        mxGrid.addRow(1, new Label("Frequency:"),freqField,new Label("Duration:"),durationField);
-        mxGrid.addRow(2, new Label("Instructions:"),instructionsField,new Label("Quantity:"),qtyField);
-        Button addMxItemBtn=new Button("+ Add to Prescription");
-        addMxItemBtn.setOnAction(e->handleAddMxItem());
-        Button submitMxBtn=new Button("Create Prescription");
-        submitMxBtn.setStyle("-fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold;");
-        submitMxBtn.setOnAction(e->handleCreatePrescription());
-        HBox mxActions=new HBox(10,addMxItemBtn,submitMxBtn);
-        mxPreviewList.setPrefHeight(160);
-        VBox mxTabContent=new VBox(10,mxGrid,mxActions,new Label("Prescription Items"),mxPreviewList);
-        mxTabContent.setPadding(new Insets(16));
-        tabs.getTabs().addAll(new Tab("Vitals & Symptoms",vitalsTabContent),new Tab("Diagnosis & Notes",diagnosisTabContent),new Tab("Prescription",mxTabContent));
+        rxGrid.addRow(0, new Label("Medication:"),medSelector,new Label("Dosage:"),dosageField);
+        rxGrid.addRow(1, new Label("Frequency:"),freqField,new Label("Duration:"),durationField);
+        rxGrid.addRow(2, new Label("Instructions:"),instructionsField,new Label("Quantity:"),qtyField);
+        Button addRxItemBtn=new Button("+ Add to Prescription");
+        addRxItemBtn.setOnAction(e->handleAddRxItem());
+        Button submitRxBtn=new Button("Create Prescription");
+        submitRxBtn.setStyle("-fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold;");
+        submitRxBtn.setOnAction(e->handleCreatePrescription());
+        HBox rxActions=new HBox(10,addRxItemBtn,submitRxBtn);
+        rxPreviewList.setPrefHeight(160);
+        VBox rxTabContent=new VBox(10,rxGrid,rxActions,new Label("Prescription Items"),rxPreviewList);
+        rxTabContent.setPadding(new Insets(16));
+        tabs.getTabs().addAll(new Tab("Vitals & Symptoms",vitalsTabContent),new Tab("Diagnosis & Notes",diagnosisTabContent),new Tab("Prescription",rxTabContent));
         return tabs;
     }
     
@@ -282,7 +282,7 @@ public class ConsultationView extends BorderPane {
             showAlert(Alert.AlertType.ERROR,"Error",e.getMessage());
         }
     }
-    private void handleAddMxItem() {
+    private void handleAddRxItem() {
         Medication med=medSelector.getValue();
         if (med==null) {
             showAlert(Alert.AlertType.WARNING,"Select Medication","Choose a medication first.");
@@ -295,8 +295,8 @@ public class ConsultationView extends BorderPane {
                     dosageField.getText(),freqField.getText(),
                     durationField.getText(),instructionsField.getText(),qty,med.getUnitPrice()
             );
-            draftMxItems.add(item);
-            mxPreviewList.getItems().add(med.getName()+" - "+qty+" units ("+dosageField.getText()+", "+freqField.getText()+")");
+            draftRxItems.add(item);
+            rxPreviewList.getItems().add(med.getName()+" - "+qty+" units ("+dosageField.getText()+", "+freqField.getText()+")");
             qtyField.clear();
             dosageField.clear();
             freqField.clear();
@@ -311,9 +311,9 @@ public class ConsultationView extends BorderPane {
     private void handleCreatePrescription() {
         if (activeConsultation==null) return;
         try {
-            context.consultationService.createPrescription(currentUser,activeConsultation.getConsultationId(),new ArrayList<>(draftMxItems));
-            draftMxItems.clear();
-            mxPreviewList.getItems().clear();
+            context.consultationService.createPrescription(currentUser,activeConsultation.getConsultationId(),new ArrayList<>(draftRxItems));
+            draftRxItems.clear();
+            rxPreviewList.getItems().clear();
             showAlert(Alert.AlertType.INFORMATION,"Prescription Created","Sent to Pharmacy queue.");
         } catch (HospitalException e) {
             showAlert(Alert.AlertType.ERROR,"Error",e.getMessage());
@@ -371,7 +371,7 @@ public class ConsultationView extends BorderPane {
         durationField.clear();
         instructionsField.clear();
         qtyField.clear();
-        draftMxItems.clear();
-        mxPreviewList.getItems().clear();
+        draftRxItems.clear();
+        rxPreviewList.getItems().clear();
     }
 }
