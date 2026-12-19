@@ -46,6 +46,7 @@ public class AppointmentsWindow extends VBox {
     private final Button checkInBtn;
     private final Button rescheduleBtn;
     private final Button cancelBtn;
+    private final Button removeBtn;
     
     private final VBox scheduleBody;
 
@@ -83,6 +84,7 @@ public class AppointmentsWindow extends VBox {
         this.checkInBtn = new Button("Check In");
         this.rescheduleBtn = new Button("Reschedule");
         this.cancelBtn = new Button("Cancel");
+        this.removeBtn = new Button("Remove");
         
         this.scheduleBody = new VBox(8);
         this.DateRangeLabel.setFont(Font.font("System", 12));
@@ -107,10 +109,11 @@ public class AppointmentsWindow extends VBox {
         this.bookBtn.setFont(Font.font("System", FontWeight.BOLD, 13));
         this.bookBtn.setStyle(PRIMARY_BTN_STYLE); 
 
-        styleSecondaryButton(this.checkInBtn, this.rescheduleBtn, this.cancelBtn);
+        styleSecondaryButton(this.checkInBtn, this.rescheduleBtn, this.cancelBtn, this.removeBtn);
         this.checkInBtn.setDisable(true);
         this.rescheduleBtn.setDisable(true);
         this.cancelBtn.setDisable(true);
+        this.removeBtn.setDisable(true);
 
         // 4. Wire events
         this.modeGroup.selectedToggleProperty().addListener((obs, oldVal, newVal) -> {
@@ -128,6 +131,8 @@ public class AppointmentsWindow extends VBox {
        this.checkInBtn.setOnAction(e -> handleCheckIn());
         this.rescheduleBtn.setOnAction(e-> handleReschedule());
         this.cancelBtn.setOnAction(e -> handleCancelAppointment());
+        this.removeBtn.setOnAction(e -> handleRemoveAppointment());
+
         HBox topBar = buildTopBar();
         VBox scheduleCard = buildScheduleCard();
         HBox actionBar = buildActionBar();
@@ -202,11 +207,12 @@ public class AppointmentsWindow extends VBox {
         checkInBtn.setDisable(true);
         rescheduleBtn.setDisable(true);
         cancelBtn.setDisable(true);
+        removeBtn.setDisable(true);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox bar = new HBox(10, selectedSlotLabel, spacer, checkInBtn, rescheduleBtn, cancelBtn);
+        HBox bar = new HBox(10, selectedSlotLabel, spacer, checkInBtn, rescheduleBtn, cancelBtn, removeBtn);
         bar.setAlignment(Pos.CENTER_LEFT);
         return bar;
     }
@@ -279,6 +285,34 @@ public class AppointmentsWindow extends VBox {
         } catch (ValidationException | StorageException | IllegalArgumentException | IllegalStateException ex) { 
             showError("Cancel Error", ex.getMessage()); 
         } 
+    }
+    private void handleRemoveAppointment(){
+        try {
+            Appointment appt = findSelectedAppointment();
+            if (appt == null) {
+                showError("No Selection", "Select an appointment first.");
+                return;
+            }
+            if (appt.getStatus() != AppointmentStatus.CANCELLED) {
+                showError("Cannot Remove", "Only CANCELLED appointments can be removed.");
+                return;
+            }
+            Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
+            confirm.setTitle("Remove Appointment");
+            confirm.setHeaderText("Permanently remove " + appt.getAppointmentId() + "?");
+            confirm.setContentText("Patient: " + appt.getPatientId());
+            Optional<ButtonType> result = confirm.showAndWait();
+            if (!result.isPresent() || result.get() != ButtonType.OK) {
+                return;
+            }
+            String removedId = appt.getAppointmentId();
+            selectedAppointmentId = null;
+            context.checkInFacade.removeCancelledAppointment(removedId);
+            refreshSchedule();
+            showInfo("Removed", "Appointment removed successfully.");
+        } catch (ValidationException | StorageException | IllegalArgumentException | IllegalStateException ex) {
+            showError("Remove Error", ex.getMessage());
+        }
     }
     private void handleReschedule(){
         try { 
@@ -748,6 +782,7 @@ public class AppointmentsWindow extends VBox {
         checkInBtn.setDisable(!isBooked);
         rescheduleBtn.setDisable(isCancelled);
         cancelBtn.setDisable(isCancelled);
+        removeBtn.setDisable(!isCancelled);
     }
 
     private void selectAppointment(Appointment appt) {
@@ -760,6 +795,7 @@ public class AppointmentsWindow extends VBox {
         checkInBtn.setDisable(true);
         rescheduleBtn.setDisable(true);
         cancelBtn.setDisable(true);
+        removeBtn.setDisable(true);
     }
 
     private void showError(String title, String message) {

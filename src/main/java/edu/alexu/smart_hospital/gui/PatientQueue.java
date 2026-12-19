@@ -228,7 +228,15 @@ private String resolveSelectedDepartmentId() {
     public void refreshQueue() {
         try {
             loadDoctorNames();
-            List<QueueEntry> entries = context.queueRepo.findAll();
+            List<QueueEntry> entries = new java.util.ArrayList<>();
+            for (QueueEntry entry : context.queueRepo.findAll()) {
+                java.util.Optional<Appointment> appt = context.appointmentRepo.findByID(entry.getAppointmentId());
+                if (!appt.isPresent() || appt.get().getStatus() == AppointmentStatus.CANCELLED) {
+                    context.queueRepo.delete(entry.getAppointmentId());
+                    continue;
+                }
+                entries.add(entry);
+            }
             queueData.setAll(entries);
             updateKpiCounts(entries);
             callNextBtn.setDisable(entries.isEmpty());

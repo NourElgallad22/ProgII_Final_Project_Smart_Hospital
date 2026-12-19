@@ -110,6 +110,14 @@ public class AppointmentService {
     public boolean cancelAppointment(String appointmentId) throws ValidationException, StorageException{
          return updateStatus(appointmentId, AppointmentStatus.CANCELLED);
     }
+    public void removeAppointment(String appointmentId) throws ValidationException, StorageException{
+    Appointment appt = findById(appointmentId).orElseThrow(()-> new ValidationException("Appointment ID: " + appointmentId + " is not found."));
+    if(appt.getStatus() != AppointmentStatus.CANCELLED){
+        throw new ValidationException("Only CANCELLED appointments can be removed. Current status: " + appt.getStatus());
+    }
+    appointmentRepo.delete(appt.getAppointmentId());
+}
+    
     public boolean updateStatus(String appointmentId, AppointmentStatus targetStatus) throws ValidationException, StorageException{
         if(targetStatus == null){
             throw new ValidationException("Target Status cannot be null.");

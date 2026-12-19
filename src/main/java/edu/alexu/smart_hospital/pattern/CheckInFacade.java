@@ -121,6 +121,13 @@ public class CheckInFacade {
             appointmentService.updateStatus(appointmentId, targetStatus); 
         } // UPDATED
     }
+    public void removeCancelledAppointment(String appointmentId) throws ValidationException, StorageException {
+    String apptId = requireNonBlankId(appointmentId);
+    appointmentService.removeAppointment(apptId);
+    if (queueManager.findByAppointmentId(apptId).isPresent()) {
+        queueManager.removeEntry(apptId);
+    }
+}
     public void cancelAppointment(String appointmentId) throws ValidationException, StorageException {
     String apptId = requireNonBlankId(appointmentId);
     appointmentService.cancelAppointment(apptId);
