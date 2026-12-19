@@ -1,4 +1,4 @@
-/*package edu.alexu.smart_hospital.gui;
+package edu.alexu.smart_hospital.gui;
 
 
 import edu.alexu.smart_hospital.exception.HospitalException;
@@ -15,6 +15,7 @@ import javafx.scene.layout.*;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
+import javafx.geometry.Pos;
 
 public class ConsultationView extends BorderPane {
     private final AppContext context;
@@ -54,7 +55,7 @@ public class ConsultationView extends BorderPane {
     private final TextField instructionsField=new TextField();
     private final TextField qtyField=new TextField();
     private final ObservableList<PrescriptionItem> draftMxItems=FXCollections.observableArrayList();
-    private final ListView<String> xxPreviewList=new ListView<>();
+    private final ListView<String> mxPreviewList=new ListView<>();
     
     public ConsultationView(AppContext context,UserAccess currentUser) {
         this.context=context;
@@ -64,7 +65,7 @@ public class ConsultationView extends BorderPane {
         setTop(buildHeader());
         setLeft(buildPatientSummaryPanel());
         setCenter(buildWorkspacePanel());
-        loadPatientsAndMedication();
+        loadPatientsAndMedications();
         setWorkspaceEnabled(false);
     }
     private HBox buildHeader() {
@@ -85,10 +86,10 @@ public class ConsultationView extends BorderPane {
         BorderPane.setMargin(header,new Insets(0,0,14,0));
         return header;
     }
-    public HBox buildPatientSummaryPanel(){
+    private VBox buildPatientSummaryPanel(){
         Label selectLbl=new Label("Patient");
         selectLbl.setStyle("-fx-font-weight: bold;");
-        patientSelector.setMaxWidth(Double.MIN_VALUE);
+        patientSelector.setMaxWidth(Double.MAX_VALUE);
         patientSelector.setPromptText("Choose patient...");
         patientSelector.setOnAction(e->{
             selectedPatient=patientSelector.getValue();
@@ -115,7 +116,262 @@ public class ConsultationView extends BorderPane {
         BorderPane.setMargin(panel,new Insets(0,14,0,0));
         return panel;
     }
+    private TabPane buildWorkspacePanel(){
+	TabPane tabs=new TabPane();
+	//vitals
+	GridPane vitalsGrid=new GridPane();
+	vitalsGrid.setHgap(12);
+	vitalsGrid.setVgap(12);
+	vitalsGrid.setPadding(new Insets(16));
+        bpField.setPromptText("eg. 120/80 mmHg");
+        hrField.setPromptText("eg. 76 bpm");
+        tempField.setPromptText("eg. 37.0 °C");
+        spo2Field.setPromptText("eg. 98");
+        vitalsGrid.addRow(0,new Label("Blood Pressure (mmHg):"),bpField);
+        vitalsGrid.addRow(1,new Label("Heart Rate (bpm):"),hrField);
+        vitalsGrid.addRow(2,new Label("Temp (°C):"),tempField);
+        vitalsGrid.addRow(3,new Label("Oxygen Saturation (%):"),spo2Field);
+        symptomsArea.setPromptText("Record patient symptoms...");
+        symptomsArea.setPrefRowCount(3);
+        VBox vitalsTabContent=new VBox(10,vitalsGrid,new Label("Symptoms"),symptomsArea);
+        vitalsTabContent.setPadding(new Insets(12));
+        
+        //diagnosis and notes
+        diagnosisField.setPromptText("Enter diagnosis...");
+        notesArea.setPromptText("Add clinical notes...");
+        notesArea.setPrefRowCount(6);
+        Button saveDetailsBtn=new Button("Save Clinical Details");
+        saveDetailsBtn.setOnAction(e->handleSaveDetails());
+        testField.setPromptText("Required medical test...");
+        Button addTestBtn=new Button("Request Test");
+        addTestBtn.setOnAction(e->handleRequestTest());
+        HBox testBox=new HBox(8,testField,addTestBtn);
+        HBox.setHgrow(testField,Priority.ALWAYS);
+        testsList.setPrefHeight(100);
+        VBox diagnosisTabContent=new VBox(10,new Label("Diagnosis"),diagnosisField,new Label ("Clinical Notes"),notesArea,saveDetailsBtn,new Separator(),new Label("Requested Tests"),testBox,testsList);
+        diagnosisTabContent.setPadding(new Insets(16));
+        //prescription
+        GridPane mxGrid=new GridPane();
+        mxGrid.setHgap(10);
+        mxGrid.setVgap(8);
+        medSelector.setPromptText("Select medication...");
+        dosageField.setPromptText("eg. 500mg");
+        freqField.setPromptText("eg. Twice daily");
+        durationField.setPromptText("eg. 5 days");
+        instructionsField.setPromptText("eg. On an empty stomach");
+        qtyField.setPromptText("eg. 10");
+        mxGrid.addRow(0, new Label("Medication:"),medSelector,new Label("Dosage:"),dosageField);
+        mxGrid.addRow(1, new Label("Frequency:"),freqField,new Label("Duration:"),durationField);
+        mxGrid.addRow(2, new Label("Instructions:"),instructionsField,new Label("Quantity:"),qtyField);
+        Button addMxItemBtn=new Button("+ Add to Prescription");
+        addMxItemBtn.setOnAction(e->handleAddMxItem());
+        Button submitMxBtn=new Button("Create Prescription");
+        submitMxBtn.setStyle("-fx-background-color: #2563eb; -fx-text-fill: white; -fx-font-weight: bold;");
+        submitMxBtn.setOnAction(e->handleCreatePrescription());
+        HBox mxActions=new HBox(10,addMxItemBtn,submitMxBtn);
+        mxPreviewList.setPrefHeight(160);
+        VBox mxTabContent=new VBox(10,mxGrid,mxActions,new Label("Prescription Items"),mxPreviewList);
+        mxTabContent.setPadding(new Insets(16));
+        tabs.getTabs().addAll(new Tab("Vitals & Symptoms",vitalsTabContent),new Tab("Diagnosis & Notes",diagnosisTabContent),new Tab("Prescription",mxTabContent));
+        return tabs;
+    }
     
+    private void loadPatientsAndMedications(){
+        try {
+            patientSelector.setItems(FXCollections.observableArrayList(context.patientRepo.findAll()));
+            medSelector.setItems(FXCollections.observableArrayList(context.pharmacyService.getAllMedications()));
+
+            patientSelector.setCellFactory(lv->new ListCell<>() {
+                @Override
+                protected void updateItem(Patient p,boolean empty) {
+                    super.updateItem(p,empty);
+                    setText(empty||p==null?"":p.getId()+" - "+p.getName());
+                }
+            });
+            patientSelector.setButtonCell(patientSelector.getCellFactory().call(null));
+
+            medSelector.setCellFactory(lv->new ListCell<>() {
+                @Override
+                protected void updateItem(Medication m,boolean empty) {
+                    super.updateItem(m,empty);
+                    setText(empty||m==null?"":m.getName()+" (Stock: "+ m.getStockQty()+ ")");
+                }
+            });
+            medSelector.setButtonCell(medSelector.getCellFactory().call(null));
+        } catch (HospitalException e) {
+            showAlert(Alert.AlertType.ERROR,"Load Error",e.getMessage());
+        }
+    }
+    private void refreshPatientSummary(){
+        if(selectedPatient==null) return;
+        try{
+            MedicalRecord mr=context.consultationService.getOrCreateMedicalRecord(selectedPatient.getId());
+            allergiesList.setItems(FXCollections.observableArrayList(mr.getAllergies()));
+
+            List<Consultation> past=context.consultationService.getPatientConsultations(selectedPatient.getId());
+            DateTimeFormatter fmt=DateTimeFormatter.ofPattern("MMM dd, yyyy HH:mm");
+            List<String> lines=new ArrayList<>();
+            for(Consultation c:past) {
+                lines.add(c.getDateTime().format(fmt)+" · "+(c.getDiagnosis()==null?"In Progress":c.getDiagnosis()));
+            }
+            historyList.setItems(FXCollections.observableArrayList(lines));
+        } catch (HospitalException e){
+            showAlert(Alert.AlertType.ERROR,"Error",e.getMessage());
+        }    
+    }
     
+    private void handleAddAllergy(){
+        if(selectedPatient==null){
+            showAlert(Alert.AlertType.WARNING,"No Patient","Please select a patient.");
+            return;
+        }
+        try{
+            context.consultationService.addAllergy(currentUser,selectedPatient.getId(),allergyField.getText());
+            allergyField.clear();
+            refreshPatientSummary();
+            
+        }catch(HospitalException e){
+            showAlert(Alert.AlertType.ERROR,"Error",e.getMessage());
+        }
+    }
+    private void handleStartVisit(){
+        if(selectedPatient==null){
+            showAlert(Alert.AlertType.WARNING,"No Patient","Please select a patient.");
+            return;
+        }
+        try {
+            String doctorId=currentUser.getUser().getId();
+            activeConsultation=context.consultationService.startConsultation(currentUser,selectedPatient.getId(),doctorId,null);
+            statusBadge.setText("IN PROGRESS ("+activeConsultation.getConsultationId()+")");
+            startVisitBtn.setDisable(true);
+            completeVisitBtn.setDisable(false);
+            setWorkspaceEnabled(true);
+            refreshPatientSummary();
+        }catch (ValidationException e){
+            showAlert(Alert.AlertType.ERROR,"Cannot Start Visit",e.getMessage());
+        }
+    }
+    private void handleSaveDetails() {
+        if (activeConsultation==null) return;
+        try {
+            VitalSigns vitals=new VitalSigns(
+                    bpField.getText(),
+                    Integer.parseInt(hrField.getText().trim()),
+                    Double.parseDouble(tempField.getText().trim()),
+                    Integer.parseInt(spo2Field.getText().trim())
+            );
+            context.consultationService.updateConsultationDetails(
+                    currentUser, activeConsultation.getConsultationId(),
+                    symptomsArea.getText(),vitals,diagnosisField.getText(),notesArea.getText()
+            );
+            showAlert(Alert.AlertType.INFORMATION,"Saved","Clinical details saved.");
+        } catch (NumberFormatException e) {
+            showAlert(Alert.AlertType.ERROR,"Invalid Input","Heart rate, temperature, and SpO2 must be numeric.");
+        } catch (HospitalException e) {
+            showAlert(Alert.AlertType.ERROR,"Save Failed",e.getMessage());
+        }
+    }
+    private void handleRequestTest() {
+        if (activeConsultation==null) return;
+        try {
+            String test=testField.getText();
+            context.consultationService.requestMedicalTest(currentUser,activeConsultation.getConsultationId(),test);
+            testsList.getItems().add(test.trim());
+            testField.clear();
+        } catch (HospitalException e) {
+            showAlert(Alert.AlertType.ERROR,"Error",e.getMessage());
+        }
+    }
+    private void handleAddMxItem() {
+        Medication med=medSelector.getValue();
+        if (med==null) {
+            showAlert(Alert.AlertType.WARNING,"Select Medication","Choose a medication first.");
+            return;
+        }
+        try {
+            int qty=Integer.parseInt(qtyField.getText().trim());
+            PrescriptionItem item=new PrescriptionItem(
+                    med.getMedicationId(),med.getName(),
+                    dosageField.getText(),freqField.getText(),
+                    durationField.getText(),instructionsField.getText(),qty
+            );
+            draftMxItems.add(item);
+            mxPreviewList.getItems().add(med.getName()+" - "+qty+" units ("+dosageField.getText()+", "+freqField.getText()+")");
+            qtyField.clear();
+            dosageField.clear();
+            freqField.clear();
+            durationField.clear();
+            instructionsField.clear();
+        } catch (NumberFormatException e) {
+            showAlert(Alert.AlertType.ERROR,"Invalid Quantity","Quantity must be a whole number.");
+        } catch (ValidationException e) {
+            showAlert(Alert.AlertType.ERROR,"Error",e.getMessage());
+        }
+    } 
+    private void handleCreatePrescription() {
+        if (activeConsultation==null) return;
+        try {
+            context.consultationService.createPrescription(currentUser,activeConsultation.getConsultationId(),new ArrayList<>(draftMxItems));
+            draftMxItems.clear();
+            mxPreviewList.getItems().clear();
+            showAlert(Alert.AlertType.INFORMATION,"Prescription Created","Sent to Pharmacy queue.");
+        } catch (HospitalException e) {
+            showAlert(Alert.AlertType.ERROR,"Error",e.getMessage());
+        }
+    }
+
+    private void handleCompleteVisit() {
+        if (activeConsultation==null) return;
+        try {
+            context.consultationService.completeConsultation(currentUser,activeConsultation.getConsultationId());
+            activeConsultation=null;
+            clearWorkspace();
+            statusBadge.setText("COMPLETED");
+            completeVisitBtn.setDisable(true);
+            startVisitBtn.setDisable(false);
+            setWorkspaceEnabled(false);
+            refreshPatientSummary();
+            showAlert(Alert.AlertType.INFORMATION,"Visit Completed","Consultation closed and saved to patient record.");
+        } catch (HospitalException e) {
+            showAlert(Alert.AlertType.ERROR,"Cannot Complete",e.getMessage());
+        }
+    }
+
+    private void setWorkspaceEnabled(boolean enabled) {
+        bpField.setDisable(!enabled);
+        hrField.setDisable(!enabled);
+        tempField.setDisable(!enabled);
+        spo2Field.setDisable(!enabled);
+        symptomsArea.setDisable(!enabled);
+        diagnosisField.setDisable(!enabled);
+        notesArea.setDisable(!enabled);
+        testField.setDisable(!enabled);
+        medSelector.setDisable(!enabled);
+    }
+
+    private void showAlert(Alert.AlertType type,String title,String msg) {
+        Alert alert=new Alert(type,msg,ButtonType.OK);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.showAndWait();
+    }
+        private void clearWorkspace() {
+        bpField.clear();
+        hrField.clear();
+        tempField.clear();
+        spo2Field.clear();
+        symptomsArea.clear();
+        diagnosisField.clear();
+        notesArea.clear();
+        testField.clear();
+        testsList.getItems().clear();
+        medSelector.setValue(null);
+        dosageField.clear();
+        freqField.clear();
+        durationField.clear();
+        instructionsField.clear();
+        qtyField.clear();
+        draftMxItems.clear();
+        mxPreviewList.getItems().clear();
+    }
 }
-*/
