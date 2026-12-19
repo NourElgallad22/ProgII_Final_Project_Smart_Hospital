@@ -8,6 +8,8 @@ import edu.alexu.smart_hospital.service.*;
 import edu.alexu.smart_hospital.Appointment.*;
 import edu.alexu.smart_hospital.Queue.*;
 import edu.alexu.smart_hospital.pattern.*;
+import edu.alexu.smart_hospital.billing.*;
+import edu.alexu.smart_hospital.service.DashboardService; 
 
 
 public class AppContext {
@@ -15,6 +17,8 @@ public class AppContext {
     public final Repository<Patient,String> patientRepo;
     public final Repository<Doctor,String> docRepo;
     public final Repository<Department,String> deptRepo;
+    public final Repository<Invoice, String> invoiceRepo;
+    public final Repository<PriceCatalogEntry, String> priceRepo;
     
     public final Authorization authService;
     public final PatientService patientService;
@@ -28,12 +32,20 @@ public class AppContext {
     public final QueueManager queueManager;
     public final TokenGenerator tokenGenerator;
     public final CheckInFacade checkInFacade;
+    public final BillingService billingService;
+    public final PriceCatalog priceCatalog;
+    public final DashboardService dashboardService;
+    
     public AppContext() {
         this.userRepo = new FileRepo<>("user.dat",Users::getId);
         this.patientRepo = new FileRepo<>("patients.dat",Patient::getId);
         this.docRepo = new FileRepo<>("doctors.dat",Doctor::getId);
         this.deptRepo = new FileRepo<>("departments.dat",Department::getId);
-        
+        this.invoiceRepo = new FileRepo<>("invoices.dat", Invoice::getId);
+        this.priceRepo   = new FileRepo<>("pricecatalog.dat", PriceCatalogEntry::getId);
+
+        this.billingService = new BillingService(invoiceRepo, patientRepo);
+        this.priceCatalog   = new PriceCatalog(priceRepo);
         this.authService = new Authorization(userRepo);
         this.patientService = new PatientService(patientRepo);
         this.docService = new DocService(docRepo,userRepo);
@@ -46,6 +58,7 @@ public class AppContext {
     this.queueManager = new QueueManager(queueRepo, new PriorityFirst());
     this.tokenGenerator = new TokenGenerator(1); // match your actual constructor
     this.checkInFacade = new CheckInFacade(appointmentService, queueManager, tokenGenerator);
+    this.dashboardService = new DashboardService(invoiceRepo, appointmentRepo, queueRepo, patientRepo);   // add this
         } catch(ValidationException e) {
             throw new IllegalStateException("Failed to initialize department services",e);
         }

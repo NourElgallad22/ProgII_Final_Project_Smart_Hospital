@@ -1,0 +1,95 @@
+/* ===== Sidebar ===== */
+.sidebar {
+    -fx-background-color: linear-gradient(to bottom, #1f4d34, #143324);
+    -fx-padding: 24 14 18 14;
+    -fx-spacing: 4;
+    -fx-font-family: "Georgia", "DejaVu Serif", serif;
+}
+.brand     { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #e8f3e6; }
+.brand-sub { -fx-font-size: 9px; -fx-letter-spacing: 2; -fx-text-fill: #8fb89c; }
+
+.nav-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #cfe3d3;
+    -fx-font-size: 13px;
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 3;
+    -fx-cursor: hand;
+    -fx-border-color: transparent transparent transparent transparent;
+    -fx-border-width: 0 0 0 3;
+}
+.nav-button:hover  { -fx-background-color: rgba(255,255,255,0.08); -fx-text-fill: white; }
+.nav-active, .nav-active:hover {
+    -fx-background-color: rgba(255,255,255,0.14);
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-border-color: #d9b84a;
+}
+
+.user-card {
+    -fx-background-color: rgba(255,255,255,0.08);
+    -fx-background-radius: 3;
+    -fx-padding: 10 12 10 12;
+}
+.user-name { -fx-text-fill: white; -fx-font-size: 12px; -fx-font-weight: bold; }
+.user-role { -fx-text-fill: #8fb89c; -fx-font-size: 10px; -fx-font-style: italic; }
+
+/* ===== Header flare ===== */
+/* ===== Top banner ===== */
+.banner {
+    -fx-background-color: linear-gradient(to right, #1f4d34, #3f8f5e);
+    -fx-background-radius: 4;
+    -fx-padding: 22 26 22 26;
+    -fx-border-color: transparent transparent #d9b84a transparent;
+    -fx-border-width: 0 0 3 0;
+    -fx-border-radius: 4;
+    -fx-effect: dropshadow(gaussian, rgba(31,77,52,0.35), 14, 0.1, 0, 4);
+}
+.banner-title { -fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: white; }
+.banner-sub   { -fx-font-size: 12px; -fx-font-style: italic; -fx-text-fill: #cfe3d3; }
+.banner-date  { -fx-font-size: 12px; -fx-text-fill: #e8f3e6; }
+.banner-pill {
+    -fx-background-color: rgba(255,255,255,0.18);
+    -fx-text-fill: white;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-padding: 4 12 4 12;
+    -fx-background-radius: 20;
+}
+/* ===== Panel flare: soft shadow, gold top rule on KPI cards ===== */
+.panel { -fx-effect: dropshadow(gaussian, rgba(31,77,52,0.12), 10, 0.1, 0, 3); }
+.kpi-card {
+    -fx-border-color: #d9b84a #b9ccbd #2f7a4f #b9ccbd;
+    -fx-border-width: 2 1 4 1;
+}
+.kpi-card:hover { -fx-effect: dropshadow(gaussian, rgba(31,77,52,0.28), 14, 0.15, 0, 5); }
+
+/* ===== Chart flare: gradient bars ===== */
+.chart-bar { -fx-bar-fill: linear-gradient(to top, #2f7a4f, #8cc79c); }
+.chart-bar:hover { -fx-bar-fill: linear-gradient(to top, #1f4d34, #d9b84a); }
+
+/* ===== Billing ===== */
+.primary-button {
+    -fx-background-color: linear-gradient(to bottom, #3f8f5e, #2f7a4f);
+    -fx-text-fill: white; -fx-font-weight: bold;
+    -fx-background-radius: 3; -fx-padding: 8 16 8 16; -fx-cursor: hand;
+}
+.primary-button:hover { -fx-background-color: #1f4d34; }
+.primary-button:disabled { -fx-opacity: 0.45; }
+.secondary-button {
+    -fx-background-color: transparent; -fx-text-fill: #2f7a4f; -fx-font-weight: bold;
+    -fx-border-color: #2f7a4f; -fx-border-radius: 3; -fx-background-radius: 3;
+    -fx-padding: 7 14 7 14; -fx-cursor: hand;
+}
+.secondary-button:hover { -fx-background-color: #e3eee4; }
+.secondary-button:disabled { -fx-opacity: 0.45; }
+
+.badge-unpaid, .badge-partial, .badge-paid {
+    -fx-font-size: 11px; -fx-font-weight: bold; -fx-padding: 4 12 4 12; -fx-background-radius: 20;
+}
+.badge-unpaid  { -fx-background-color: #f6dcd8; -fx-text-fill: #a63d2f; }
+.badge-partial { -fx-background-color: #f5ecc8; -fx-text-fill: #8a6d0b; }
+.badge-paid    { -fx-background-color: #dcebd9; -fx-text-fill: #2f7a4f; }
+
+.summary-total     { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #1f4d34; }
+.summary-remaining { -fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #a63d2f; }

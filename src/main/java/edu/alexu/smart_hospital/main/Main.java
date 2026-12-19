@@ -48,20 +48,29 @@ public class Main extends Application {
 //    }
     
     //appointment window
-    @Override
-    public void start(Stage stage) {
+//    @Override
+//    public void start(Stage stage) {
+//        AppContext context = new AppContext();
+//        UserAccess previewAccess = null; // or a dummy/test UserAccess if your constructor requires non-null
+//
+//        AppointmentsWindow view = new AppointmentsWindow(context, previewAccess);
+//        Scene scene = new Scene(view, 1100, 720);
+//
+//        stage.setTitle("Appointments Preview");
+//        stage.setScene(scene);
+//        stage.show();
+//    }
+//
+//    public static void main(String[] args) {
+//        launch(args);
+//    }
+//}
+        @Override
+    public void start(Stage primaryStage) throws Exception {
         AppContext context = new AppContext();
-        UserAccess previewAccess = null; // or a dummy/test UserAccess if your constructor requires non-null
-
-        AppointmentsWindow view = new AppointmentsWindow(context, previewAccess);
-        Scene scene = new Scene(view, 1100, 720);
-
-        stage.setTitle("Appointments Preview");
-        stage.setScene(scene);
-        stage.show();
-    }
-
-    public static void main(String[] args) {
-        launch(args);
+        UserAccess adminAccess = context.authService.login("admin", "admin123");
+        primaryStage.setTitle("Dashboard Test");
+        primaryStage.setScene(new Scene(new Dashboard(context, adminAccess), 1050, 650));
+        primaryStage.show();
     }
 }
