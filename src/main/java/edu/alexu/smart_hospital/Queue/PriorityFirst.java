@@ -2,7 +2,7 @@ package edu.alexu.smart_hospital.Queue;
 
 import java.util.Comparator;
 
-public class PriorityFirst implements QueueOrder, Comparator<QueueEntry> {
+public class PriorityFirst implements QueueOrder, Comparator<QueueEntry> {//priority then arrival
     @Override
     public Comparator<QueueEntry> comparator() {
         return this;
