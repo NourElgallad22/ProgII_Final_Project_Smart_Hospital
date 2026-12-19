@@ -103,4 +103,5 @@ public class QueueEntry implements Serializable{
         }
         this.priority = newPriority;
     }
+    
 }
