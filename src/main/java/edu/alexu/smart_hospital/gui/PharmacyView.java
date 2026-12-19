@@ -195,8 +195,72 @@ public class PharmacyView extends BorderPane {
             return;
         }
         TextInputDialog dialog=new  TextInputDialog("10");
+        dialog.setTitle("Restock "+selected.getName());
+        dialog.setHeaderText("Current stock: "+selected.getStockQty());
+        dialog.setContentText("Quantity to add:");
+        
+        Optional<String> result=dialog.showAndWait();
+        if(result.isPresent()) {
+            try{
+                context.pharmacyService.restockMedication(currentUser,selected.getMedicationId(), Integer.parseInt(result.get().trim()));
+                refreshAll();
+            } catch(NumberFormatException e){
+                showAlert(Alert.AlertType.ERROR,"Invalid Quantity","Enter a whole number.");
+            }catch(HospitalException e){
+                showAlert(Alert.AlertType.ERROR,"Restock Failed",e.getMessage());
+            }
+        }
     }
-    
-    
-    
+    private void handleDispense(){
+        Prescription rx=rxTable.getSelectionModel().getSelectedItem();
+        int itemIdx=rxItemsView.getSelectionModel().getSelectedIndex();
+        if(rx==null||itemIdx<0){
+            showAlert(Alert.AlertType.WARNING,"No Selection","Select a prescription and a medication item to dispense.");
+            return;
+        }
+        PrescriptionItem item=rx.getItems().get(itemIdx);
+        TextInputDialog dialog=new TextInputDialog(String.valueOf(item.getRemainingQty()));
+        dialog.setTitle("Dispense "+item.getMedicationName());
+        dialog.setHeaderText("Remaining to dispense: "+item.getRemainingQty());
+        dialog.setContentText("Quantity to dispense:");
+        
+        Optional<String> result=dialog.showAndWait();
+        if(result.isPresent()) {
+            try{
+                context.pharmacyService.dispenseItem(currentUser,rx.getPrescriptionId(),item.getMedicationId(), Integer.parseInt(result.get().trim()));
+                refreshAll();
+                showAlert(Alert.AlertType.INFORMATION,"Dispensed","Stock updated successfully.");
+            } catch(NumberFormatException e){
+                showAlert(Alert.AlertType.ERROR,"Invalid Quantity","Enter a whole number.");
+            }catch(HospitalException e){
+                showAlert(Alert.AlertType.ERROR,"Dispense Failed",e.getMessage());
+            }
+        }
+    }
+    private void handleReject() {
+        Prescription rx=rxTable.getSelectionModel().getSelectedItem();
+        if (rx==null) {
+            showAlert(Alert.AlertType.WARNING,"No Selection","Select a prescription to reject.");
+            return;
+        }
+        TextInputDialog dialog=new TextInputDialog("Out of stock");
+        dialog.setTitle("Reject Prescription "+rx.getPrescriptionId());
+        dialog.setContentText("Reason for rejection:");
+
+        Optional<String> result=dialog.showAndWait();
+        if (result.isPresent()){
+            try{
+                context.pharmacyService.rejectPrescription(currentUser,rx.getPrescriptionId(),result.get());
+                refreshAll();
+            } catch(HospitalException e) {
+                showAlert(Alert.AlertType.ERROR,"Reject Failed",e.getMessage());
+            }
+        }
+    }
+    private void showAlert(Alert.AlertType type,String title,String msg) {
+        Alert alert=new Alert(type,msg,ButtonType.OK);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.showAndWait();
+    }
 }
