@@ -803,7 +803,7 @@ public class AppointmentsWindow extends VBox {
         checkInBtn.setDisable(!isBooked);
         rescheduleBtn.setDisable(isCancelled);
         cancelBtn.setDisable(isClosed);
-        removeBtn.setDisable(isClosed);
+        removeBtn.setDisable(!isClosed);
     }
 
     private void selectAppointment(Appointment appt) {
