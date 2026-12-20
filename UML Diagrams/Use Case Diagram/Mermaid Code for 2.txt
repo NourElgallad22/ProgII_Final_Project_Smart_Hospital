@@ -1,26 +1,20 @@
 usecase-beta
     actor Admin("Admin")
+    actor Staff("Authorized Staff")
 
     systemBoundary "Department & Doctor Management"
-        ViewDep("View All Departments")
-        AddDep("Add New Department")
-        ViewDoc("View Doctors & Schedules")
-        AddDoc("Add New Doctor")
-        UpdateDoc("Update Doctor Profile &\nWorking Hours")
-        ToggleDoc("Activate / Deactivate Doctor")
-        Auth("Verify Admin Authorization")
+        UC1("Add Department")
+        UC2("View Active Departments")
+        UC3("Register New Doctor")
+        UC4("Update Doctor Profile & Schedule")
+        UC5("Activate / Deactivate Doctor")
+        UC6("Check Doctor Working Hours")
     end
 
-    Admin --> ViewDep
-    Admin --> AddDep
-    Admin --> ViewDoc
-    Admin --> AddDoc
-    Admin --> UpdateDoc
-    Admin --> ToggleDoc
-
-    AddDep ..> : include Auth
-    AddDoc ..> : include Auth
-    UpdateDoc ..> : include Auth
-    ToggleDoc ..> : include Auth
-
-   
+    Admin --> UC1
+    Admin --> UC3
+    Admin --> UC4
+    Admin --> UC5
+    Staff --> UC2
+    Staff --> UC6
+    UC3 ..> : include UC2

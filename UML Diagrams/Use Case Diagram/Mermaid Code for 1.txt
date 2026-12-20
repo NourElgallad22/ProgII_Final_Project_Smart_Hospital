@@ -1,19 +1,19 @@
 usecase-beta
-    actor Staff("Staff User\n(Admin, Doctor,\nReceptionist,\nPharmacist,\nAccountant)")
+    actor Staff("Hospital Staff")
     actor Admin("Admin")
 
-    Admin --|> Staff 
-
     systemBoundary "Authentication & Staff Management"
-        Login("Login to System")
-        Validate("Validate Credentials &\nActive Status")
-        Role("Assign Role Permissions")
-        RegStaff("Register New Staff Account")
-        AuthAdmin("Verify Admin Authorization")
+        UC1("Sign In (Login)")
+        UC2("Validate Credentials & Active Status")
+        UC3("Apply Role Permission Decorator")
+        UC4("Logout")
+        UC5("Register Staff User")
+        UC6("View Staff Directory")
     end
 
-    Staff --> Login 
-    Login ..> : include Validate
-    Login ..> : include Role
-    Admin --> RegStaff
-    RegStaff ..> : include AuthAdmin
+    Staff --> UC1
+    Staff --> UC4
+    UC1 ..> : include UC2
+    UC1 ..> : include UC3
+    Admin --> UC5
+    Admin --> UC6

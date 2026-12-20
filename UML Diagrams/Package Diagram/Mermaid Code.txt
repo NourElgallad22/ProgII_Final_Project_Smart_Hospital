@@ -1,37 +1,51 @@
-flowchart TD
-    subgraph SmartHospital["edu.alexu.smart_hospital"]
-        main["main"]
-        gui["gui"]
-        service["service"]
-        pattern["pattern"]
-        repository["repository"]
-        roles["roles"]
-        Departments["Departments"]
-        exception["exception"]
-    end
+flowchart TB
+    main["edu.alexu.smart_hospital.main"]
+    gui["edu.alexu.smart_hospital.gui"]
+    service["edu.alexu.smart_hospital.service"]
+    pattern["edu.alexu.smart_hospital.pattern"]
+    roles["edu.alexu.smart_hospital.roles"]
+    dept["edu.alexu.smart_hospital.Departments"]
+    appt["edu.alexu.smart_hospital.Appointment"]
+    queue["edu.alexu.smart_hospital.Queue"]
+    medical["edu.alexu.smart_hospital.medical"]
+    pharmacy["edu.alexu.smart_hospital.pharmacy"]
+    billing["edu.alexu.smart_hospital.billing"]
+    repo["edu.alexu.smart_hospital.repository"]
+    exc["edu.alexu.smart_hospital.exception"]
 
-    main -.->|import| gui
-    main -.->|import| pattern
-    
-    gui -.->|import| service
-    gui -.->|import| repository
-    gui -.->|import| pattern
-    gui -.->|import| roles
-    gui -.->|import| Departments
-    gui -.->|import| exception
-    
-    service -.->|import| repository
-    service -.->|import| pattern
-    service -.->|import| roles
-    service -.->|import| Departments
-    service -.->|import| exception
-    
-    pattern -.->|import| roles
-    pattern -.->|import| Departments
-    pattern -.->|import| exception
-    
-    repository -.->|import| exception
-    
-    roles -.->|import| Departments
+    main --> gui
+    gui --> service
+    gui --> pattern
+    gui --> roles
+    gui --> dept
+    gui --> appt
+    gui --> queue
+    gui --> medical
+    gui --> pharmacy
+    gui --> billing
+    gui --> repo
+    gui --> exc
 
-    
+    service --> pattern
+    service --> roles
+    service --> dept
+    service --> appt
+    service --> medical
+    service --> pharmacy
+    service --> billing
+    service --> repo
+    service --> exc
+
+    pattern --> roles
+    pattern --> dept
+    pattern --> appt
+    pattern --> queue
+    pattern --> service
+    pattern --> exc
+
+    roles --> dept
+    billing --> pharmacy
+    billing --> roles
+    billing --> pattern
+    billing --> repo
+    billing --> exc

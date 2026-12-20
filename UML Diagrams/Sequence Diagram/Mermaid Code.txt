@@ -1,0 +1,20 @@
+sequenceDiagram
+    actor User
+    participant RP as ReportsPage
+    participant RS as ReportService
+    participant IR as InvoiceRepo
+    participant ST as ReportSortStrategy
+
+    User->>RP: choose dates, status and Sort by
+    User->>RP: click Generate
+    RP->>RP: check end date is not before start date
+    RP->>RS: generate(from, to, status, sortStrategy)
+    RS->>IR: findAll()
+    IR-->>RS: all invoices
+    RS->>RS: filter by date and status
+    RS->>ST: sort(filteredList)
+    ST-->>RS: sorted list
+    RS-->>RP: invoices
+    RP->>RS: summarize(invoices)
+    RS-->>RP: count, billed, collected, outstanding
+    RP-->>User: table and summary cards updated

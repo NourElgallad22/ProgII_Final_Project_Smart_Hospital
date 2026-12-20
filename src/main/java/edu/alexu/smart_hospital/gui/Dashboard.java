@@ -84,6 +84,11 @@ public class Dashboard extends BorderPane {
             case "Queue":
                 view = new PatientQueue(context, user);
                 break;
+            case "Consultation":
+                view = new ConsultationView(context, user);
+                break;
+            case "Pharmacy":
+                view = new PharmacyView(context, user);
             default:
                 view = placeholder(key);
         }
