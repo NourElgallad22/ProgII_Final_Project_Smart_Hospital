@@ -1,4 +1,4 @@
-package edu.alexu.smart_hospital.main;
+ package edu.alexu.smart_hospital.main;
 
 import edu.alexu.smart_hospital.gui.*;
 import edu.alexu.smart_hospital.pattern.UserAccess;
