@@ -9,6 +9,8 @@ package edu.alexu.smart_hospital.service;
  * @author layla-bahey
  */
 
+import java.util.ArrayList;
+import java.util.List;
 
 public class DashboardMetrics {
     public int registeredPatients;
@@ -17,5 +19,7 @@ public class DashboardMetrics {
     public int cancelledToday;
     public int waitingCount;
     public double revenueToday;
-    public double[] weeklyRevenue = new double[7];   // Mon..Sun
+    public double[] weeklyRevenue = new double[7];            // Mon..Sun
+    public List<String> recentActivity = new ArrayList<>();   // newest first
+    public List<String[]> todaySchedule = new ArrayList<>();  // {appointment id, status}
 }

@@ -1,7 +1,3 @@
-/*
- * Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
- * Click nbfs://nbhost/SystemFileSystem/Templates/Classes/Class.java to edit this template
- */
 package edu.alexu.smart_hospital.gui;
 
 import edu.alexu.smart_hospital.exception.StorageException;
@@ -9,14 +5,21 @@ import edu.alexu.smart_hospital.pattern.UserAccess;
 import edu.alexu.smart_hospital.service.DashboardMetrics;
 import edu.alexu.smart_hospital.service.DashboardService;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.chart.*;
 import javafx.scene.control.Alert;
+import javafx.scene.control.ButtonType;
 import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
 import javafx.scene.layout.*;
+import javafx.stage.Stage;
 
 public class Dashboard extends BorderPane {
 
@@ -31,8 +34,11 @@ public class Dashboard extends BorderPane {
     private final KpiCard appointments = new KpiCard("Appointments Today", "scheduled today", "#6aa84f");
     private final KpiCard waiting = new KpiCard("Waiting Queue", "in queue now", "#c9a227");
     private final KpiCard revenue = new KpiCard("Revenue Today", "payments received", "#1f4d34");
+
     private final BarChart<String, Number> chart
             = new BarChart<>(new CategoryAxis(), new NumberAxis());
+    private final VBox activityBox = new VBox(8);
+    private final TableView<String[]> scheduleTable = new TableView<>();
 
     private final Node overview;   // built once, reused when returning to Overview
 
@@ -47,15 +53,14 @@ public class Dashboard extends BorderPane {
         }
         getStyleClass().add("dashboard");
 
-        // replace the two strings with your user class's real name/role getters
         sidebar = new Sidebar(user.getUser().getName(), user.getUser().getRole(), this::navigate, this::logout);
         setLeft(sidebar);
 
-        overview = buildOverview();
+        overview = buildOverview(user.getUser().getName());
         navigate("Overview");
     }
 
-    // navigation 
+    // ---------- navigation ----------
     private void navigate(String key) {
         Node view;
         switch (key) {
@@ -104,8 +109,8 @@ public class Dashboard extends BorderPane {
         confirm.setContentText("You will be returned to login screen.");
 
         confirm.showAndWait().ifPresent(response -> {
-            if (response == javafx.scene.control.ButtonType.OK) {
-                javafx.stage.Stage stage = (javafx.stage.Stage) getScene().getWindow();
+            if (response == ButtonType.OK) {
+                Stage stage = (Stage) getScene().getWindow();
                 new LoginView(stage, context).show();
             }
         });
@@ -119,22 +124,26 @@ public class Dashboard extends BorderPane {
         return p;
     }
 
-    // overview page
-    private Node buildOverview() {
-        Label title = new Label("Dashboard");
-        title.getStyleClass().add("page-title");
-        Label sub = new Label("Hospital operations overview");
-        sub.getStyleClass().add("page-sub");
-        VBox titleBox = new VBox(2, title, sub);
+    // ---------- overview page ----------
+    private Node buildOverview(String userName) {
+        int hour = LocalTime.now().getHour();
+        String greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+
+        Label hello = new Label(greeting + ", " + userName);
+        hello.getStyleClass().add("banner-title");
+        Label sub = new Label("Here is what is happening at the hospital today");
+        sub.getStyleClass().add("banner-sub");
+        VBox titleBox = new VBox(4, hello, sub);
 
         Label date = new Label(LocalDate.now().format(DateTimeFormatter.ofPattern("EEEE, d MMMM yyyy")));
-        date.getStyleClass().add("date-label");
-        Label online = new Label("● Online");
-        online.getStyleClass().add("pill");
+        date.getStyleClass().add("banner-date");
+        Label online = new Label("\u25CF Online");
+        online.getStyleClass().add("banner-pill");
 
         Region grow = new Region();
         HBox.setHgrow(grow, Priority.ALWAYS);
         HBox header = new HBox(14, titleBox, grow, date, online);
+        header.getStyleClass().add("banner");
         header.setAlignment(Pos.CENTER_LEFT);
 
         HBox cards = new HBox(16, patients, appointments, waiting, revenue);
@@ -147,22 +156,29 @@ public class Dashboard extends BorderPane {
         chart.setLegendVisible(false);
         chart.setAnimated(false);
         chart.setVerticalGridLinesVisible(false);
-        chart.setCategoryGap(24);
+        chart.setCategoryGap(40);
+        chart.setPrefHeight(210);
+        chart.setMinHeight(210);
+        chart.setMaxHeight(210);
         VBox chartPanel = panel("Weekly Revenue", "Payments received per day (EGP)", chart);
-        VBox.setVgrow(chart, Priority.ALWAYS);
         HBox.setHgrow(chartPanel, Priority.ALWAYS);
 
-        Label noActivity = new Label("No recent activity yet");
-        noActivity.getStyleClass().add("empty-state");
-        VBox activityPanel = panel("Recent Activity", null, noActivity);
-        activityPanel.setPrefWidth(300);
+        VBox activityPanel = panel("Recent Activity", "Latest payments", activityBox);
+        activityPanel.setPrefWidth(330);
+        activityPanel.setMinWidth(330);
 
         HBox middle = new HBox(16, chartPanel, activityPanel);
-        VBox.setVgrow(middle, Priority.ALWAYS);
 
-        Label noSchedule = new Label("No appointments scheduled for today");
-        noSchedule.getStyleClass().add("empty-state");
-        VBox schedulePanel = panel("Today's Schedule", null, noSchedule);
+        TableColumn<String[], String> idCol = new TableColumn<>("Appointment");
+        idCol.setCellValueFactory(cd -> new SimpleStringProperty(cd.getValue()[0]));
+        TableColumn<String[], String> statusCol = new TableColumn<>("Status");
+        statusCol.setCellValueFactory(cd -> new SimpleStringProperty(cd.getValue()[1]));
+        scheduleTable.getColumns().add(idCol);
+        scheduleTable.getColumns().add(statusCol);
+        scheduleTable.setColumnResizePolicy(TableView.CONSTRAINED_RESIZE_POLICY);
+        scheduleTable.setPlaceholder(new Label("No appointments scheduled for today"));
+        scheduleTable.setPrefHeight(150);
+        VBox schedulePanel = panel("Today's Schedule", null, scheduleTable);
 
         VBox page = new VBox(16, header, cards, middle, schedulePanel);
         page.setPadding(new Insets(24));
@@ -183,9 +199,11 @@ public class Dashboard extends BorderPane {
         return box;
     }
 
+    // ---------- data ----------
     public final void refresh() {
         try {
             DashboardMetrics m = service.compute();
+
             patients.setValue(String.valueOf(m.registeredPatients));
             appointments.setValue(String.valueOf(m.appointmentsToday));
             waiting.setValue(String.valueOf(m.waitingCount));
@@ -193,9 +211,31 @@ public class Dashboard extends BorderPane {
 
             XYChart.Series<String, Number> s = new XYChart.Series<>();
             for (int i = 0; i < 7; i++) {
-                s.getData().add(new XYChart.Data<>(DAYS[i], m.weeklyRevenue[i]));
+                XYChart.Data<String, Number> d = new XYChart.Data<>(DAYS[i], m.weeklyRevenue[i]);
+                d.nodeProperty().addListener((o, oldNode, node) -> {
+                    if (node != null) {
+                        node.setStyle("-fx-bar-fill: #2f7a4f;");
+                    }
+                });
+                s.getData().add(d);
             }
             chart.getData().setAll(s);
+
+            activityBox.getChildren().clear();
+            if (m.recentActivity.isEmpty()) {
+                Label none = new Label("No recent activity yet");
+                none.getStyleClass().add("empty-state");
+                activityBox.getChildren().add(none);
+            } else {
+                for (String line : m.recentActivity) {
+                    Label l = new Label("\u25CF  " + line);
+                    l.setWrapText(true);
+                    l.getStyleClass().add("activity-text");
+                    activityBox.getChildren().add(l);
+                }
+            }
+
+            scheduleTable.setItems(FXCollections.observableArrayList(m.todaySchedule));
         } catch (StorageException e) {
             new Alert(Alert.AlertType.ERROR, "Could not load dashboard data: " + e.getMessage()).show();
         }
