@@ -614,7 +614,7 @@ public class AppointmentsWindow extends VBox {
                 selectedDate = date; 
                 updateDateLabel();
                 refreshSchedule();
-                showInfo("Booked", "Appointment booked successfully (" + appointmentId + ").");
+                showInfo("Booked", "Appointment booked successfully ");
             }
         } catch (DateTimeParseException ex) {
     showError("Validation Error", "Use Date yyyy-MM-dd and Start Time HH:mm (example: 2026-12-20 and 09:00).");
