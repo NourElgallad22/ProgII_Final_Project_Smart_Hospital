@@ -116,7 +116,7 @@ public class Appointment implements Serializable {
     }
     public boolean overlapsWith(Appointment other){
         if(other == null || !this.date.equals(other.date) || !this.doctorId.equals(other.doctorId)){//impossible to overlap
-            return false;
+            return false; 
         }
         if(!this.busySlot() || !other.busySlot()){
             return false;

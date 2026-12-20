@@ -97,11 +97,20 @@ public class CheckInFacade {
 
     public void completeVisit(String appointmentId)
             throws ValidationException, StorageException {
-        String apptId = requireNonBlankId(appointmentId); 
-        queueManager.transitionEntry(apptId, QueueStatus.COMPLETED); 
-        syncAppointmentStatusIfPresent(apptId, AppointmentStatus.COMPLETED); 
+        String apptId = requireNonBlankId(appointmentId);
+        Optional<QueueEntry> entry = queueManager.findByAppointmentId(apptId);
+        if (!entry.isPresent() || entry.get().getStatus() != QueueStatus.IN_CONSULTATION) {
+            throw new ValidationException("Only a patient IN_CONSULTATION can be completed.");
+        }
+        // repairs old data where the appointment was never moved to IN_PROGRESS
+        Optional<Appointment> appt = appointmentService.findById(apptId);
+        if (appt.isPresent() && appt.get().getStatus() == AppointmentStatus.CHECKED_IN) {
+            appointmentService.updateStatus(apptId, AppointmentStatus.IN_PROGRESS);
+        }
+        queueManager.transitionEntry(apptId, QueueStatus.COMPLETED);
+        syncAppointmentStatusIfPresent(apptId, AppointmentStatus.COMPLETED);
     }
-
+    
     public Optional<QueueEntry> findByToken(String token)
             throws ValidationException, StorageException {
         return queueManager.findByToken(token);
@@ -138,9 +147,10 @@ public class CheckInFacade {
     }
     
 }
-    public void startConsultation(String appointmentId) // ADD: transitions CALLED -> IN_CONSULTATION
-            throws ValidationException, StorageException {
-        String apptId = requireNonBlankId(appointmentId);
-        queueManager.transitionEntry(apptId, QueueStatus.IN_CONSULTATION);
-    }
+    public void startConsultation(String appointmentId)
+        throws ValidationException, StorageException {
+    String apptId = requireNonBlankId(appointmentId);
+    queueManager.transitionEntry(apptId, QueueStatus.IN_CONSULTATION);
+    syncAppointmentStatusIfPresent(apptId, AppointmentStatus.IN_PROGRESS);
+}
 }
