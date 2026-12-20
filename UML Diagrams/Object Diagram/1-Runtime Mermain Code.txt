@@ -1,57 +1,33 @@
 classDiagram
-    class `<u>context : AppContext</u>` {
-        userRepo = FileRepo("user.dat")
-        patientRepo = FileRepo("patients.dat")
-        docRepo = FileRepo("doctors.dat")
-        deptRepo = FileRepo("departments.dat")
-    }
-    class `<u>adminSession : RolePermissionDecorator</u>` {
-        access = baseAdminAccess
-    }
-    class `<u>baseAdminAccess : BaseUserAccess</u>` {
-        user = adminUser
-    }
-    class `<u>adminUser : Admin</u>` {
+    class adminUser {
+        <<Admin>>
         id = "A-123"
         name = "Nour"
-        phone = "01222736735"
         username = "admin"
-        role = Roles.ADMIN
+        role = ADMIN
     }
-    class `<u>cardioDep : Cardiology</u>` {
+    class baseAccess {
+        <<BaseUserAccess>>
+        user = adminUser
+    }
+    class adminDeco {
+        <<AdminAccessDeco>>
+        wrapped = baseAccess
+    }
+    class cardioDept {
+        <<Cardiology>>
         id = "DEP-01"
         name = "Cardiology"
-        defaultFee = 500.0
     }
-    class `<u>drAhmed : Doctor</u>` {
+    class doc1 {
+        <<Doctor>>
         id = "DR-101"
         name = "Dr. Ahmed"
-        specialty = "Interventional Cardiology"
+        specialty = "Interventional"
         consultationFee = 500.0
-        appointmentDuration = 30
-        startTime = 09:00
-        endTime = 17:00
         active = true
-        role = Roles.DOCTOR
-    }
-    class `<u>patient1 : Patient</u>` {
-        id = "P-1001"
-        name = "Sarah Ali"
-        phone = "01012345678"
-        address = "Stanly"
-        DOB = 14-05-1998
-        emergencyContact = "01198765432"
-        role = Roles.PATIENT
-    }
-    class `<u>drDepView : DrDepView</u>` {
-        context = context
-        userAccess = adminSession
     }
 
-    `<u>drDepView : DrDepView</u>` -- `<u>context : AppContext</u>` : uses
-    `<u>drDepView : DrDepView</u>` -- `<u>adminSession : RolePermissionDecorator</u>` : authorized by
-    `<u>adminSession : RolePermissionDecorator</u>` -- `<u>baseAdminAccess : BaseUserAccess</u>` : Decorates
-    `<u>baseAdminAccess : BaseUserAccess</u>` -- `<u>adminUser : Admin</u>` : wraps
-    `<u>drAhmed : Doctor</u>` -- `<u>cardioDep : Cardiology</u>` : belongs to
-    `<u>context : AppContext</u>` -- `<u>drAhmed : Doctor</u>` : manages
-    `<u>context : AppContext</u>` -- `<u>patient1 : Patient</u>` : manages
+    adminDeco --> baseAccess : wrapped
+    baseAccess --> adminUser : user
+    doc1 --> cardioDept : department

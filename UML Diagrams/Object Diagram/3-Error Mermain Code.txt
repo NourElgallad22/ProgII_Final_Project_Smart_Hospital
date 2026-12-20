@@ -1,49 +1,28 @@
 classDiagram
-    class `<u>context : AppContext</u>` {
-        deptRepo = FileRepo("departments.dat")
-        deptService = DepService
+    class pharmUser {
+        <<Pharmacist>>
+        id = "U-103"
+        name = "Mona"
+        role = PHARMACIST
     }
-    class `<u>deptService : DepService</u>` {
-        deptRepo = FileRepo("departments.dat")
+    class baseAccess {
+        <<BaseUserAccess>>
+        user = pharmUser
     }
-    class `<u>drDepView : DrDepView</u>` {
-        context = context
-        userAccess = docSession
+    class pharmDeco {
+        <<PharmAccessDeco>>
+        wrapped = baseAccess
     }
-    class `<u>docSession : RolePermissionDecorator</u>` {
-        access = baseDocAccess
+    class docSvc {
+        <<DocService>>
     }
-    class `<u>baseDocAccess : BaseUserAccess</u>` {
-        user = drAhmed
-    }
-    class `<u>drAhmed : Doctor</u>` {
-        id = "DR-101"
-        name = "Dr. Ahmed"
-        specialty = "Cardiology"
-        active = true
-        role = Roles.DOCTOR
-    }
-    class `<u>authError : UnauthorizedAccess</u>` {
+    class unauthEx {
+        <<UnauthorizedAccess>>
         message = "Access Denied: Only Admins can manage doctors and departments."
     }
 
-    `<u>context : AppContext</u>` *-- `<u>deptService : DepService</u>` : owns
-    `<u>drDepView : DrDepView</u>` o-- `<u>context : AppContext</u>` : uses
-    `<u>drDepView : DrDepView</u>` o-- `<u>docSession : RolePermissionDecorator</u>` : authorized by
-    `<u>docSession : RolePermissionDecorator</u>` o-- `<u>baseDocAccess : BaseUserAccess</u>` : decorates
-    `<u>baseDocAccess : BaseUserAccess</u>` o-- `<u>drAhmed : Doctor</u>` : wraps
-    `<u>drDepView : DrDepView</u>` ..> `<u>deptService : DepService</u>` : calls addDep(docSession, "Neurology")
-    `<u>deptService : DepService</u>` ..> `<u>docSession : RolePermissionDecorator</u>` : checks checkCanManageDoc()
-    `<u>baseDocAccess : BaseUserAccess</u>` ..> `<u>authError : UnauthorizedAccess</u>` : throws
-    `<u>drDepView : DrDepView</u>` ..> `<u>authError : UnauthorizedAccess</u>` : catches & shows alert
-
-
-
-
-
-
-
-
-
-
-
+    pharmDeco --> baseAccess : wrapped
+    baseAccess --> pharmUser : user
+    docSvc ..> pharmDeco : 1. checkCanManageDoc()
+    pharmDeco ..> baseAccess : 2. delegates checkCanManageDoc()
+    baseAccess ..> unauthEx : 3. throws

@@ -138,4 +138,9 @@ public class CheckInFacade {
     }
     
 }
+    public void startConsultation(String appointmentId) // ADD: transitions CALLED -> IN_CONSULTATION
+            throws ValidationException, StorageException {
+        String apptId = requireNonBlankId(appointmentId);
+        queueManager.transitionEntry(apptId, QueueStatus.IN_CONSULTATION);
+    }
 }

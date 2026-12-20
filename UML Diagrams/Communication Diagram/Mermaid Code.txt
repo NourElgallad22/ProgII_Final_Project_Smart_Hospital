@@ -1,33 +1,22 @@
-flowchart LR
-    %% Actors & Objects
-    Admin(["Actor: Admin"])
-    View["drDepView : DrDepView"]
-    Service["docService : DocService"]
-    Access["userAccess : RolePermissionDecorator"]
-    Base["baseAccess : BaseUserAccess"]
-    User["adminUser : Admin"]
-    DocRepo["docRepo : FileRepo"]
-    UserRepo["userRepo : FileRepo"]
-    Factory["UserFactory"]
-    Doc["newDoc : Doctor"]
+sequenceDiagram
+    autonumber
+    actor Admin
+    participant View as DrDepView
+    participant Service as DocService
+    participant Access as AdminAccessDeco
+    participant Factory as UserFactory
+    participant DocRepo as docRepo:FileRepo
+    participant UserRepo as userRepo:FileRepo
 
-    %% Numbered Message Flow
-    Admin -->|"1: clicks save Doctor"| View
-    View --> |"1.1: addDoc(userAccess,...)"| Service
-    Service -->|"1.1.1: checkCanManageDoc()"| Access
-    Access -->|"1.1.1.1: getUser()"| Base
-    Base --> |"1.1.1.2: getRole() -> ADMIN"| User
-    
-    Service --> |"1.1.2: findAll()"| UserRepo
-
-    Service --> |"1.1.3: createDoctor(...)"| Factory
-    Factory --> |"1.1.3.1: <<create>>"| Doc
-
-    Service --> |"1.1.4: save(newDoc)"| DocRepo
-    Service --> |"1.1.5: save(newDoc)"| UserRepo
-
-    View --> |"1.2: refreshAll()"| Service
-    Service --> |"1.2.1: getAllDr()"| DocRepo
-    View --> |"1.3: showAlert('Success')"| Admin
-
-    
+    Admin->>View: Submit Add Doctor Form
+    View->>Service: addDoc(userAccess, name, phone, user, pass, dept, ...)
+    Service->>Access: checkCanManageDoc()
+    Access-->>Service: permitted
+    Service->>UserRepo: findAll() [check unique username]
+    Service->>DocRepo: findAll() [generate DR-10x ID]
+    Service->>Factory: createDoctor(newId, name, ..., Roles.DOCTOR)
+    Factory-->>Service: doctor:Doctor
+    Service->>DocRepo: save(doctor)
+    Service->>UserRepo: save(doctor)
+    Service-->>View: return doctor
+    View-->>Admin: Show Success Alert & Refresh Table

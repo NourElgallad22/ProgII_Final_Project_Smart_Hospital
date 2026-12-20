@@ -1,0 +1,9 @@
+stateDiagram-v2
+    [*] --> UNPAID : invoice created
+    UNPAID --> UNPAID : add item or discount
+    UNPAID --> PARTIALLY_PAID : payment less than remaining
+    UNPAID --> PAID : payment equals remaining
+    PARTIALLY_PAID --> PARTIALLY_PAID : another partial payment
+    PARTIALLY_PAID --> PAID : payment equals remaining
+    PAID --> PARTIALLY_PAID : save fails, payment rolled back
+    PAID --> [*] : closed, no new items

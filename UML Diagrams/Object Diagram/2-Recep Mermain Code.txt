@@ -1,45 +1,35 @@
 classDiagram
-    class `<u>context : AppContext</u>` {
-        patientRepo = FileRepo("patients.dat")
-        patientService = PatientService
+    class recepUser {
+        <<Receptionist>>
+        id = "U-102"
+        name = "Sara"
+        role = RECEPTIONIST
     }
-    class `<u>patientService : PatientService</u>` {
-        patientRepo = FileRepo("patients.dat")
-    }
-    class `<u>viewPatients : ViewPatients</u>` {
-        context = context
-        userAccess = recepSession
-        search = ""
-    }
-    class `<u>recepSession : RolePermissionDecorator</u>` {
-        access = baseRecepAccess
-    }
-    class `<u>baseRecepAccess : BaseUserAccess</u>` {
+    class baseAccess {
+        <<BaseUserAccess>>
         user = recepUser
     }
-    class `<u>recepUser : Receptionist</u>` {
-        id = "U-102"
-        name = "Mona"
-        phone = "01098765432"
-        username = "mona_rec"
-        role = Roles.RECEPTIONIST
+    class recepDeco {
+        <<RecepAccessDeco>>
+        wrapped = baseAccess
     }
-    class `<u>newPatient : Patient</u>` {
-        id = "P-1002"
-        name = "Omar Hassan"
-        phone = "01122334455"
-        address = "Sidi Gaber"
-        DOB = 4-11-1990
-        emergencyContact = "01233445566"
-        role = Roles.PATIENT
+    class patientSvc {
+        <<PatientService>>
+    }
+    class newPatient {
+        <<Patient>>
+        id = "P-1001"
+        name = "Omar Ali"
+        phone = "01012345678"
+        DOB = 1998-05-14
+    }
+    class patientRepo {
+        <<FileRepo>>
+        filePath = "data/patients.dat"
     }
 
-    `<u>context : AppContext</u>` *-- `<u>patientService : PatientService</u>` : owns
-    `<u>viewPatients : ViewPatients</u>` o-- `<u>context : AppContext</u>` : uses
-    `<u>viewPatients : ViewPatients</u>` o-- `<u>recepSession : RolePermissionDecorator</u>` : authorized by
-    `<u>recepSession : RolePermissionDecorator</u>` o-- `<u>baseRecepAccess : BaseUserAccess</u>` : decorates
-    `<u>baseRecepAccess : BaseUserAccess</u>` o-- `<u>recepUser : Receptionist</u>` : wraps
-    `<u>viewPatients : ViewPatients</u>` ..> `<u>patientService : PatientService</u>` : calls register()
-    `<u>patientService : PatientService</u>` ..> `<u>recepSession : RolePermissionDecorator</u>` : checks checkCanManagePatients()
-    `<u>patientService : PatientService</u>` ..> `<u>newPatient : Patient</u>` : creates & saves
-
+    recepDeco --> baseAccess : wrapped
+    baseAccess --> recepUser : user
+    patientSvc ..> recepDeco : checkCanManagePatients()
+    patientSvc ..> newPatient : creates via UserFactory
+    patientSvc --> patientRepo : save(newPatient)

@@ -1,26 +1,22 @@
 usecase-beta
     actor Admin("Admin")
-    actor Rec("Receptionist")
+    actor Recep("Receptionist")
+    actor Doctor("Doctor")
 
-    systemBoundary "Department & Doctor Management"
-        Search("Search & View\nPatient Directory")
-        RegPatient("Register New Patient")
-        Update("Update Patient Record")
-        Validate("Validate Phone & DOB")
-        Auth("Verify Admin or\nReceptionist Access")
+    systemBoundary "Patient Management"
+        UC1("Register New Patient")
+        UC2("Update Patient Record")
+        UC3("Search Patients")
+        UC4("View Patient Directory")
     end
 
-    Admin --> Search
-    Admin --> RegPatient
-    Admin --> Update
-    
-    Rec --> Search
-    Rec --> RegPatient
-    Rec --> Update
-
-    RegPatient ..> : include Auth
-    RegPatient ..> : include Validate
-    Update ..> : include Auth
-    Update ..> : include Validate
-
-   
+    Admin --> UC1
+    Admin --> UC2
+    Admin --> UC3
+    Admin --> UC4
+    Recep --> UC1
+    Recep --> UC2
+    Recep --> UC3
+    Recep --> UC4
+    Doctor --> UC3
+    Doctor --> UC4

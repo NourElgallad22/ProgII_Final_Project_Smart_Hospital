@@ -56,6 +56,22 @@ public class LoginView {
         password.setPromptText("Password: ");
         password.setPrefHeight(38);
         
+        TextField visiblePassword = new TextField();
+        visiblePassword.setPromptText("Password");
+        visiblePassword.setPrefHeight(38);
+        visiblePassword.setManaged(false);
+        visiblePassword.setVisible(false);
+        visiblePassword.textProperty().bindBidirectional(password.textProperty());
+
+        CheckBox showPass = new CheckBox("Show Password");
+        showPass.setStyle("-fx-text-fill: #1f4d34; -fx-font-size: 12px;");
+        showPass.selectedProperty().addListener((obs, wasSelected, isSelected) -> {
+            visiblePassword.setVisible(isSelected);
+            visiblePassword.setManaged(isSelected);
+            password.setVisible(!isSelected);
+            password.setManaged(!isSelected);
+        });
+        
         Label error = new Label();
         error.setStyle("-fx-text-fill: #a63d2f; -fx-font-weight: bold; -fx-font-size: 12px;");
         error.setWrapText(true);
@@ -78,8 +94,9 @@ public class LoginView {
         };
         login.setOnAction(e-> attemptLogin.run());
         password.setOnAction(e -> attemptLogin.run()); //to press enter for logging in
+        visiblePassword.setOnAction(e -> attemptLogin.run());
         
-        form.getChildren().addAll(welcome,prompt,new Label("Username"),username,new Label("Password"),password,error,login);
+        form.getChildren().addAll(welcome,prompt,new Label("Username"),username,new Label("Password"),password,visiblePassword,showPass,error,login);
         
         HBox root = new HBox(left,form);
         UITheme.apply(root);
