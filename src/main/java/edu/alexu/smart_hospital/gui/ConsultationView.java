@@ -6,6 +6,7 @@ import edu.alexu.smart_hospital.medical.*;
 import edu.alexu.smart_hospital.pattern.UserAccess;
 import edu.alexu.smart_hospital.pharmacy.Medication;
 import edu.alexu.smart_hospital.pharmacy.PrescriptionItem;
+import edu.alexu.smart_hospital.Queue.QueueEntry;
 import edu.alexu.smart_hospital.roles.Patient;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
@@ -16,6 +17,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 import javafx.geometry.Pos;
+import java.util.Optional;
 
 public class ConsultationView extends BorderPane {
     private final AppContext context;
@@ -23,6 +25,7 @@ public class ConsultationView extends BorderPane {
 
     private Patient selectedPatient;
     private Consultation activeConsultation;
+    private String activeAppointmentId;
 
     //left panel widget
     private final ComboBox<Patient> patientSelector=new ComboBox<>();
@@ -46,6 +49,7 @@ public class ConsultationView extends BorderPane {
     private final TextArea notesArea=new TextArea();
     private final TextField testField=new TextField();
     private final ListView<String> testsList=new ListView<>();
+    private final TextField appointmentIdField = new TextField();
 
     //prescription builder
     private final ComboBox<Medication> medSelector=new ComboBox<>();
@@ -104,16 +108,21 @@ public class ConsultationView extends BorderPane {
         allergyField.setPromptText("Add allergy...");
         Button addAllergyBtn=new Button("Add");
         addAllergyBtn.setOnAction(e->handleAddAllergy());
+        Button loadFromQueueBtn = new Button("Load from Queue");
+        loadFromQueueBtn.setMaxWidth(Double.MAX_VALUE);
+        loadFromQueueBtn.setOnAction(e -> handleLoadFromQueue());
         HBox allergyInput=new HBox(6,allergyField,addAllergyBtn);
         HBox.setHgrow(allergyField,Priority.ALWAYS);
         Label historyLbl=new Label("Previous Visits");
         historyLbl.setStyle("-fx-font-weight: bold;");
         historyList.setPrefHeight(220);
-        VBox panel=new VBox(10,selectLbl,patientSelector,new Separator(),allergyLbl,allergiesList,allergyInput,new Separator(),historyLbl,historyList);
+        VBox panel=new VBox(10,selectLbl,patientSelector,appointmentIdField, loadFromQueueBtn,new Separator(),allergyLbl,allergiesList,allergyInput,new Separator(),historyLbl,historyList);
         panel.setPrefWidth(270);
         panel.setPadding(new Insets(14));
         panel.setStyle("-fx-background-color: white; -fx-background-radius: 10; -fx-border-color: #e2e8f0; -fx-border-radius: 10;");
         BorderPane.setMargin(panel,new Insets(0,14,0,0));
+        appointmentIdField.setPromptText("Appointment ID (optional)");
+
         return panel;
     }
     private TabPane buildWorkspacePanel(){
@@ -241,14 +250,15 @@ public class ConsultationView extends BorderPane {
             return;
         }
         try {
-            String doctorId=currentUser.getUser().getId();
-            activeConsultation=context.consultationService.startConsult(currentUser,selectedPatient.getId(),doctorId,null);
+            activeConsultation=context.clinicalFacade.startConsultation(
+                currentUser, selectedPatient.getId(), activeAppointmentId
+            );
             statusBadge.setText("IN PROGRESS ("+activeConsultation.getConsultationId()+")");
             startVisitBtn.setDisable(true);
             completeVisitBtn.setDisable(false);
             setWorkspaceEnabled(true);
             refreshPatientSummary();
-        }catch (HospitalException e){
+        }catch(HospitalException e){
             showAlert(Alert.AlertType.ERROR,"Cannot Start Visit",e.getMessage());
         }
     }
@@ -320,12 +330,53 @@ public class ConsultationView extends BorderPane {
             showAlert(Alert.AlertType.ERROR,"Error",e.getMessage());
         }
     }
+    
+    private void handleLoadFromQueue() {
+    String token = appointmentIdField.getText();
+    if (token == null || token.isBlank()) {
+        showAlert(Alert.AlertType.WARNING, "Missing Token", "Enter a Queue Token first (e.g. A-004).");
+        return;
+    }
+
+    try {
+        Optional<QueueEntry> entry = context.queueManager.findByToken(token.trim());
+        if (entry.isPresent()) {
+            QueueEntry qe = entry.get();
+            activeAppointmentId = qe.getAppointmentId();
+
+            boolean found = false;
+            for (Patient p : patientSelector.getItems()) {
+                if (p.getId().equalsIgnoreCase(qe.getPatientId())) {
+                    patientSelector.setValue(p);
+                    selectedPatient = p;
+                    patientHeaderLabel.setText("Patient: " + p.getName() + " (" + p.getId() + ")");
+                    refreshPatientSummary();
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                showAlert(Alert.AlertType.WARNING, "Patient Not Found",
+                        "Found token " + qe.getToken() + ", but no registered patient has ID: " + qe.getPatientId());
+            }
+        } else {
+            showAlert(Alert.AlertType.INFORMATION, "Not Found",
+                    "No queue entry found for token: " + token);
+        }
+    } catch (HospitalException e) {
+        showAlert(Alert.AlertType.ERROR, "Queue Error", e.getMessage());
+    }
+}
+
+
 
     private void handleCompleteVisit() {
         if (activeConsultation==null) return;
         try {
             context.clinicalFacade.completeVisitAndPrescribe(currentUser,activeConsultation.getConsultationId(),new ArrayList<>(draftRxItems),200.0);
             activeConsultation=null;
+            appointmentIdField.clear(); 
             clearWorkspace();
             statusBadge.setText("COMPLETED");
             completeVisitBtn.setDisable(true);

@@ -60,7 +60,7 @@ public class AppContext {
         this.invoiceRepo = new FileRepo<>("invoices.dat", Invoice::getId);
         this.reportService = new ReportService(invoiceRepo);
         this.priceRepo   = new FileRepo<>("pricecatalog.dat", PriceCatalogEntry::getId);
-
+        
         this.billingService = new BillingService(invoiceRepo, patientRepo);
         this.priceCatalog   = new PriceCatalog(priceRepo);
         this.authService = new Authorization(userRepo);
@@ -73,17 +73,25 @@ public class AppContext {
         
         this.consultationService = new ConsultationService(medicalRecordRepo, consultationRepo, prescriptionRepo);
         this.pharmacyService = new PharmacyService(medicationRepo, prescriptionRepo);
-        this.clinicalFacade = new ClinicalWorkflowFacade(consultationService, pharmacyService, billingService);
+
         try {
             this.deptService = new DepService(deptRepo);
             this.appointmentRepo = new FileRepo<>("appointments.dat", Appointment::getAppointmentId);
-    this.queueRepo = new FileRepo<>("queue.dat", QueueEntry::getAppointmentId);
+        this.queueRepo = new FileRepo<>("queue.dat", QueueEntry::getAppointmentId);
 
-    this.appointmentService = new AppointmentService(appointmentRepo);
-    this.queueManager = new QueueManager(queueRepo, new PriorityFirst());
-    this.tokenGenerator = new TokenGenerator(1); // match your actual constructor
-    this.checkInFacade = new CheckInFacade(appointmentService, queueManager, tokenGenerator);
-    this.dashboardService = new DashboardService(invoiceRepo, appointmentRepo, queueRepo, patientRepo);   // add this
+        this.appointmentService = new AppointmentService(appointmentRepo);
+        this.queueManager = new QueueManager(queueRepo, new PriorityFirst());
+        this.tokenGenerator = new TokenGenerator(1); // match your actual constructor
+        this.checkInFacade = new CheckInFacade(appointmentService, queueManager, tokenGenerator);
+        this.dashboardService = new DashboardService(invoiceRepo, appointmentRepo, queueRepo, patientRepo);   // add this
+        
+        this.clinicalFacade = new ClinicalWorkflowFacade(
+                this.consultationService,
+                this.pharmacyService,
+                this.billingService,
+                this.checkInFacade,
+                this.queueManager
+            );
         } catch(ValidationException e) {
             throw new IllegalStateException("Failed to initialize department services",e);
         }
