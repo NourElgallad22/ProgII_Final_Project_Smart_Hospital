@@ -10,7 +10,6 @@ import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import java.util.stream.Collectors;
@@ -34,7 +33,7 @@ public class StaffView extends VBox{
         
         HBox banner = UITheme.buildHeader(
             "Staff Management",
-            "Register and manage Admin, Receptionist, Pharmacist, and Accountant accounts",
+            "Register and manage Admin, Doctor, Receptionist, Pharmacist, and Accountant accounts",
             addStaffBtn
         );
         
@@ -79,8 +78,9 @@ public class StaffView extends VBox{
     
     private void refreshTable() {
         try {
+            // everyone except patients: admin, doctors, receptionists, pharmacists, accountants
             List<Users> staffOnly = context.authService.getAllUsers().stream()
-                    .filter(u -> u.getRole() != Roles.DOCTOR && u.getRole() != Roles.PATIENT)
+                    .filter(u -> u.getRole() != Roles.PATIENT)
                     .collect(Collectors.toList());
             staffData.setAll(staffOnly);
         } catch (StorageException e) {
