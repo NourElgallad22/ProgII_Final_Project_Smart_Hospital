@@ -112,8 +112,8 @@ public class AppointmentService {
     }
     public void removeAppointment(String appointmentId) throws ValidationException, StorageException{
     Appointment appt = findById(appointmentId).orElseThrow(()-> new ValidationException("Appointment ID: " + appointmentId + " is not found."));
-    if(appt.getStatus() != AppointmentStatus.CANCELLED){
-        throw new ValidationException("Only CANCELLED appointments can be removed. Current status: " + appt.getStatus());
+    if(appt.getStatus() != AppointmentStatus.CANCELLED && appt.getStatus() != AppointmentStatus.NO_SHOW){
+        throw new ValidationException("Only CANCELLED/NO_SHOW appointments can be removed. Current status: " + appt.getStatus());
     }
     appointmentRepo.delete(appt.getAppointmentId());
 }

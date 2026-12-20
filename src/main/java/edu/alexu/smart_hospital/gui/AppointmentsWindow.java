@@ -293,8 +293,8 @@ public class AppointmentsWindow extends VBox {
                 showError("No Selection", "Select an appointment first.");
                 return;
             }
-            if (appt.getStatus() != AppointmentStatus.CANCELLED) {
-                showError("Cannot Remove", "Only CANCELLED appointments can be removed.");
+            if (appt.getStatus() != AppointmentStatus.CANCELLED && appt.getStatus() != AppointmentStatus.NO_SHOW) {
+                showError("Cannot Remove", "Only CANCELLED/NO_SHOW appointments can be removed.");
                 return;
             }
             Alert confirm = new Alert(Alert.AlertType.CONFIRMATION);
@@ -798,10 +798,12 @@ public class AppointmentsWindow extends VBox {
         selectedSlotLabel.setStyle("-fx-text-fill: #000000;");
         boolean isBooked = appt.getStatus() == AppointmentStatus.BOOKED;
         boolean isCancelled = appt.getStatus() == AppointmentStatus.CANCELLED;
+        boolean isNoShow = appt.getStatus() == AppointmentStatus.NO_SHOW;
+        boolean isClosed = isCancelled || isNoShow;
         checkInBtn.setDisable(!isBooked);
         rescheduleBtn.setDisable(isCancelled);
-        cancelBtn.setDisable(isCancelled);
-        removeBtn.setDisable(!isCancelled);
+        cancelBtn.setDisable(isClosed);
+        removeBtn.setDisable(isClosed);
     }
 
     private void selectAppointment(Appointment appt) {
