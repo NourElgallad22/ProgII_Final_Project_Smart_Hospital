@@ -98,6 +98,7 @@ public class CheckInFacade {
     public void completeVisit(String appointmentId)
             throws ValidationException, StorageException {
         String apptId = requireNonBlankId(appointmentId);
+        
         Optional<QueueEntry> entry = queueManager.findByAppointmentId(apptId);
         if (!entry.isPresent() || entry.get().getStatus() != QueueStatus.IN_CONSULTATION) {
             throw new ValidationException("Only a patient IN_CONSULTATION can be completed.");

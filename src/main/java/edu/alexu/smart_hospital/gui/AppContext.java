@@ -9,6 +9,7 @@ import edu.alexu.smart_hospital.Appointment.*;
 import edu.alexu.smart_hospital.Queue.*;
 import edu.alexu.smart_hospital.pattern.*;
 import edu.alexu.smart_hospital.billing.*;
+import edu.alexu.smart_hospital.exception.StorageException;
 import edu.alexu.smart_hospital.service.DashboardService; 
 import edu.alexu.smart_hospital.service.ReportService; 
 import edu.alexu.smart_hospital.medical.*;
@@ -79,10 +80,9 @@ public class AppContext {
             this.appointmentRepo = new FileRepo<>("appointments.dat", Appointment::getAppointmentId);
         this.queueRepo = new FileRepo<>("queue.dat", QueueEntry::getAppointmentId);
 
-        this.appointmentService = new AppointmentService(appointmentRepo);
+        this.appointmentService = new AppointmentService(appointmentRepo, patientRepo);
         this.queueManager = new QueueManager(queueRepo, new PriorityFirst());
-        this.tokenGenerator = new TokenGenerator(1); // match your actual constructor
-        this.checkInFacade = new CheckInFacade(appointmentService, queueManager, tokenGenerator);
+this.tokenGenerator = new TokenGenerator(highestTokenNumber(queueRepo));        this.checkInFacade = new CheckInFacade(appointmentService, queueManager, tokenGenerator);
         this.dashboardService = new DashboardService(invoiceRepo, appointmentRepo, queueRepo, patientRepo);   // add this
         
         this.clinicalFacade = new ClinicalWorkflowFacade(
@@ -96,4 +96,17 @@ public class AppContext {
             throw new IllegalStateException("Failed to initialize department services",e);
         }
     }
+    private static int highestTokenNumber(Repository<QueueEntry, String> repo) {
+    int max = 0;
+    try {
+        for (QueueEntry e : repo.findAll()) {
+            String t = e.getToken();
+            if (t != null && t.startsWith("A-")) {
+                try { max = Math.max(max, Integer.parseInt(t.substring(2))); }
+                catch (NumberFormatException ignored) {}
+            }
+        }
+    } catch (StorageException ignored) {}
+    return max;
+}
 }

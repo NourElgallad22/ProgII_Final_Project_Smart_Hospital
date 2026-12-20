@@ -1,5 +1,6 @@
 package edu.alexu.smart_hospital.service;
 
+import edu.alexu.smart_hospital.roles.Patient;
 import edu.alexu.smart_hospital.Appointment.*;
 import edu.alexu.smart_hospital.exception.*;
 import edu.alexu.smart_hospital.repository.Repository;
@@ -13,14 +14,19 @@ import java.time.LocalTime;
 
 public class AppointmentService {
     private final Repository<Appointment,String> appointmentRepo;
+    private final Repository<Patient,String> patientRepo;
     
-    public AppointmentService(Repository<Appointment, String> appointmentRepo) throws ValidationException {
-        if(appointmentRepo == null){
-            throw new ValidationException("Appointment repository cannot be null.");
-        }
-        this.appointmentRepo = appointmentRepo;
-        
+    public AppointmentService(Repository<Appointment, String> appointmentRepo,
+                          Repository<Patient, String> patientRepo) throws ValidationException {
+    if(appointmentRepo == null){
+        throw new ValidationException("Appointment repository cannot be null.");
     }
+    if(patientRepo == null){
+        throw new ValidationException("Patient repository cannot be null.");
+    }
+    this.appointmentRepo = appointmentRepo;
+    this.patientRepo = patientRepo;
+}
     public Optional<Appointment> findById(String appointmentId)throws ValidationException, StorageException{
         if(appointmentId == null || appointmentId.isBlank()){
             throw new ValidationException("Appointment ID cannot be empty.");
@@ -39,6 +45,12 @@ public class AppointmentService {
         if(findById(appointmentId.trim()).isPresent()){
             throw new ValidationException("Appointment ID: "+appointmentId+" already exists.");
         }
+        if (patientId == null || patientId.isBlank()) {
+        throw new ValidationException("Patient ID is required.");
+    }
+    if (!patientRepo.findByID(patientId.trim()).isPresent()) {
+        throw new ValidationException("Patient ID: " + patientId.trim() + " is not registered in the system.");
+    }
         Appointment appt;
         try{
             appt = new Appointment(appointmentId, patientId, doctorId, departmentId, date, startTime, durationMins, notes, createdAt);
