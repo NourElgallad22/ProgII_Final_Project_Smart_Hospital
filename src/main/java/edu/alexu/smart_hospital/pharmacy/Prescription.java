@@ -85,5 +85,40 @@ public class Prescription implements Serializable {
         this.status=PrescriptionStatus.REJECTED;
         this.pharmacistNotes=reason;
     }
+    //builder
+    public static class Builder{
+        private final String prescriptionId;
+        private final String consultationId;
+        private final String patientId;
+        private final String doctorId;
+        private final List<PrescriptionItem> items=new ArrayList<>();
+        
+        public Builder(String prescriptionId,String consultationId,String patientId,String doctorId){
+            this.prescriptionId=prescriptionId;
+            this.consultationId=consultationId;
+            this.patientId=patientId;
+            this.doctorId=doctorId;
+        }
+        public Builder addItem(PrescriptionItem item){
+            if(item!=null)
+                this.items.add(item);
+            return this;
+        }
+        public Builder addItems(List<PrescriptionItem> items){
+            if(items!=null){
+                for(PrescriptionItem item:items){
+                    if(item!=null)
+                        this.items.add(item);
+                }
+            } return this;
+        }
+        public Prescription build() throws ValidationException{
+            Prescription rx=new Prescription(prescriptionId,consultationId,patientId,doctorId);
+            for(PrescriptionItem item:items){
+                rx.addItem(item);
+            } return rx;
+        }
+        
+    }
     
 }

@@ -49,6 +49,8 @@ public class AppContext {
 
     public final ConsultationService consultationService;
     public final PharmacyService pharmacyService;
+   
+    public final ClinicalWorkflowFacade clinicalFacade;
     
     public AppContext() {
         this.userRepo = new FileRepo<>("user.dat",Users::getId);
@@ -68,9 +70,10 @@ public class AppContext {
         this.consultationRepo = new FileRepo<>("consultations.dat", Consultation::getConsultationId);
         this.prescriptionRepo = new FileRepo<>("prescriptions.dat", Prescription::getPrescriptionId);
         this.medicationRepo = new FileRepo<>("medications.dat", Medication::getMedicationId);
-
+        
         this.consultationService = new ConsultationService(medicalRecordRepo, consultationRepo, prescriptionRepo);
         this.pharmacyService = new PharmacyService(medicationRepo, prescriptionRepo);
+        this.clinicalFacade = new ClinicalWorkflowFacade(consultationService, pharmacyService, billingService);
         try {
             this.deptService = new DepService(deptRepo);
             this.appointmentRepo = new FileRepo<>("appointments.dat", Appointment::getAppointmentId);

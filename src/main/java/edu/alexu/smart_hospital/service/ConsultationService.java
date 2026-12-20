@@ -83,9 +83,10 @@ public class ConsultationService {
     }
     public void requestMedicalTest(UserAccess user,String consultationId,String testName) throws HospitalException{
         user.checkCanConsult();
-        if(testName==null||testName.isEmpty())
+        if(testName==null||testName.isBlank())
             throw new ValidationException("Test name is required.");
         Consultation c=getConsultationById(consultationId);
+        c.addRequestedTest(testName);
         consultationRepo.save(c);
     }
     public Prescription createPrescription(UserAccess user,String consultationId,List<PrescriptionItem> items) throws HospitalException{
@@ -93,18 +94,15 @@ public class ConsultationService {
         if(items==null||items.isEmpty())
             throw new ValidationException("Prescription must be at least one medication.");
         Consultation c=getConsultationById(consultationId);
-        String newMxId="MX-"+(1001+prescriptionRepo.findAll().size());
-        Prescription mx=new Prescription(newMxId,consultationId,c.getPatientId(),c.getDoctorId());
-        for(PrescriptionItem item:items){
-            mx.addItem(item);
-        }
-        prescriptionRepo.save(mx);
-        c.setPrescriptionId(newMxId);
+        String newRxId="RX-"+(1001+prescriptionRepo.findAll().size());
+        Prescription rx=new Prescription.Builder(newRxId,consultationId,c.getPatientId(),c.getDoctorId()).addItems(items).build();
+        prescriptionRepo.save(rx);
+        c.setPrescriptionId(newRxId);
         consultationRepo.save(c);
         MedicalRecord record=getOrCreateMedRecord(c.getPatientId());
-        record.addPrescriptionId(newMxId);
+        record.addPrescriptionId(newRxId);
         medicalRecordRepo.save(record);
-        return mx;
+        return rx;
     }
     public Consultation completeConsultation(UserAccess user,String consultationId) throws HospitalException{
         user.checkCanConsult();

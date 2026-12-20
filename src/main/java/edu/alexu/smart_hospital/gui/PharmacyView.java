@@ -227,7 +227,7 @@ public class PharmacyView extends BorderPane {
         Optional<String> result=dialog.showAndWait();
         if(result.isPresent()) {
             try{
-                context.pharmacyService.dispenseItem(currentUser,rx.getPrescriptionId(),item.getMedicationId(), Integer.parseInt(result.get().trim()));
+                context.clinicalFacade.dispensePrescriptionItem(currentUser,rx.getPrescriptionId(),item.getMedicationId(), Integer.parseInt(result.get().trim()));
                 refreshAll();
                 showAlert(Alert.AlertType.INFORMATION,"Dispensed","Stock updated successfully.");
             } catch(NumberFormatException e){

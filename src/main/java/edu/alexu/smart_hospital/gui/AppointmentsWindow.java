@@ -516,6 +516,25 @@ public class AppointmentsWindow extends VBox {
                 } 
             });
             
+            departmentBox.setDisable(true);
+            ////////PART I ADDED -khadiga
+            Runnable syncDept=()->{
+                Doctor selectedDoc=doctorBox.getValue();
+                if (selectedDoc!=null&&selectedDoc.getDepartment()!=null) {
+                    String docDeptId=selectedDoc.getDepartment().getId();
+                    for (Department dept:departmentBox.getItems()) {
+                        if (dept.getId().equals(docDeptId)) {
+                            departmentBox.setValue(dept);
+                            break;
+                        }
+                    }
+                }
+            };
+            
+            syncDept.run();
+            doctorBox.setOnAction(e->syncDept.run());
+            //////END OF PART I ADDED
+
             TextField patientIdField = new TextField(); 
             patientIdField.setPromptText("Patient ID"); 
             

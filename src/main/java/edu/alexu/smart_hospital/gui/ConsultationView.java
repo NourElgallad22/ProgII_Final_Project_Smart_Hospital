@@ -173,6 +173,7 @@ public class ConsultationView extends BorderPane {
         VBox rxTabContent=new VBox(10,rxGrid,rxActions,new Label("Prescription Items"),rxPreviewList);
         rxTabContent.setPadding(new Insets(16));
         tabs.getTabs().addAll(new Tab("Vitals & Symptoms",vitalsTabContent),new Tab("Diagnosis & Notes",diagnosisTabContent),new Tab("Prescription",rxTabContent));
+        tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         return tabs;
     }
     
@@ -323,7 +324,7 @@ public class ConsultationView extends BorderPane {
     private void handleCompleteVisit() {
         if (activeConsultation==null) return;
         try {
-            context.consultationService.completeConsultation(currentUser,activeConsultation.getConsultationId());
+            context.clinicalFacade.completeVisitAndPrescribe(currentUser,activeConsultation.getConsultationId(),new ArrayList<>(draftRxItems),200.0);
             activeConsultation=null;
             clearWorkspace();
             statusBadge.setText("COMPLETED");
